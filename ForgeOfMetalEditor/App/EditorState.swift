@@ -14,6 +14,10 @@ import Engine
 final class EditorState {
     var editorWorld: EditorWorld?
     
+    //поля для работы с проектом игры
+    var currentProject: GameProject?
+    var currentSceneURL: URL?
+    
     // Счётчик для принудительного обновления UI при изменении ECS-компонентов
     private(set) var componentRevision: Int = 0
     
@@ -49,11 +53,34 @@ final class EditorState {
             if entity == world.activeCameraID || entity == editorWorld?.gameCameraID { continue }
             if entity == world.shadowCameraID { continue }
             if entity == world.icosahedron { continue }
-        
+            
             result.append(entity)
         }
         return result.sorted()
     }
+    
+    func openProject() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.message = "Выберите корневую папку проекта игры (например, MyFirstGame)"
+        
+        if panel.runModal() == .OK, let url = panel.url {
+            let project = GameProject(name: url.lastPathComponent, rootURL: url)
+            try? project.ensureDirectoriesExist()
+            self.currentProject = project
+            
+            let defaultScene = project.scenesURL.appendingPathComponent("MainLevel.json")
+            let sceneToLoad = FileManager.default.fileExists(atPath: defaultScene.path) ? defaultScene : nil
+            self.currentSceneURL = defaultScene
+            
+            // НЕ создаём новый EditorWorld, а обновляем существующий!
+            editorWorld?.open(project: project, sceneURL: sceneToLoad)
+            notifyComponentChanged()
+        }
+    }
+
     
 }
 

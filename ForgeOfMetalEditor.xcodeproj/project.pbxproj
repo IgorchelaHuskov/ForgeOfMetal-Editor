@@ -11,6 +11,7 @@
 		0F36A31D30C283640058B06F /* Engine in Frameworks */ = {isa = PBXBuildFile; productRef = 0F36A31C30C283640058B06F /* Engine */; };
 		0F36A31F30C283640058B06F /* Runtime in Frameworks */ = {isa = PBXBuildFile; productRef = 0F36A31E30C283640058B06F /* Runtime */; };
 		0F36A32130C284440058B06F /* .gitignore in Resources */ = {isa = PBXBuildFile; fileRef = 0F36A32030C284440058B06F /* .gitignore */; };
+		0F36A45330C2E5B90058B06F /* Engine in Frameworks */ = {isa = PBXBuildFile; productRef = 0F36A45230C2E5B90058B06F /* Engine */; };
 		0FE4F10830BD75BD00295BA6 /* Engine in Frameworks */ = {isa = PBXBuildFile; productRef = 0FE4F10730BD75BD00295BA6 /* Engine */; };
 		0FE4F10D30BD75FC00295BA6 /* Engine in Frameworks */ = {isa = PBXBuildFile; productRef = 0FE4F10C30BD75FC00295BA6 /* Engine */; };
 		0FE4F1E730BD770A00295BA6 /* Engine in Frameworks */ = {isa = PBXBuildFile; productRef = 0FE4F1E630BD770A00295BA6 /* Engine */; };
@@ -36,6 +37,7 @@
 		0FE4F0F530BD753E00295BA6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				0F36A45330C2E5B90058B06F /* Engine in Frameworks */,
 				0FE4F1EA30BD774100295BA6 /* Engine in Frameworks */,
 				0FE4F1E730BD770A00295BA6 /* Engine in Frameworks */,
 				0FE4F10830BD75BD00295BA6 /* Engine in Frameworks */,
@@ -94,6 +96,7 @@
 				0F36A27630C1F96B0058B06F /* Engine */,
 				0F36A31C30C283640058B06F /* Engine */,
 				0F36A31E30C283640058B06F /* Runtime */,
+				0F36A45230C2E5B90058B06F /* Engine */,
 			);
 			productName = ForgeOfMetalEditor;
 			productReference = 0FE4F0F830BD753E00295BA6 /* ForgeOfMetalEditor.app */;
@@ -124,7 +127,7 @@
 			mainGroup = 0FE4F0EF30BD753E00295BA6;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				0F36A31B30C283640058B06F /* XCLocalSwiftPackageReference "../ForgeOfMetalEngine" */,
+				0F36A45130C2E5B90058B06F /* XCLocalSwiftPackageReference "../ForgeOfMetalEngine" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 0FE4F0F930BD753E00295BA6 /* Products */;
@@ -285,8 +288,18 @@
 				DEVELOPMENT_TEAM = CVM38N2MJ7;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO;
 				ENABLE_PREVIEWS = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
+				ENABLE_RESOURCE_ACCESS_CAMERA = NO;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = NO;
+				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
+				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
+				ENABLE_RESOURCE_ACCESS_USB = NO;
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -317,8 +330,18 @@
 				DEVELOPMENT_TEAM = CVM38N2MJ7;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO;
 				ENABLE_PREVIEWS = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
+				ENABLE_RESOURCE_ACCESS_CAMERA = NO;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = NO;
+				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
+				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
+				ENABLE_RESOURCE_ACCESS_USB = NO;
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -360,7 +383,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		0F36A31B30C283640058B06F /* XCLocalSwiftPackageReference "../ForgeOfMetalEngine" */ = {
+		0F36A45130C2E5B90058B06F /* XCLocalSwiftPackageReference "../ForgeOfMetalEngine" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../ForgeOfMetalEngine;
 		};
@@ -378,6 +401,10 @@
 		0F36A31E30C283640058B06F /* Runtime */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Runtime;
+		};
+		0F36A45230C2E5B90058B06F /* Engine */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Engine;
 		};
 		0FE4F10730BD75BD00295BA6 /* Engine */ = {
 			isa = XCSwiftPackageProductDependency;

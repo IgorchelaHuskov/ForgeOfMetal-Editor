@@ -21,6 +21,24 @@ struct ContentView: View {
             
             // Правая панель управления с фиксированной шириной
             VStack(spacing: 20) {
+                HStack {
+                    Button("Open Project...") {
+                        editor.openProject()
+                    }
+                    
+                    if let project = editor.currentProject {
+                        Text(project.name)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    } else {
+                        Text("Проект не выбран")
+                            .font(.subheadline)
+                            .foregroundStyle(.orange)
+                    }
+                    Spacer()
+                }
+                
                 HierarchyPanel(state: editor)
                 
                 Divider()
@@ -77,22 +95,25 @@ struct ContentView: View {
                 Button("Save Scene") {
                     guard let editorWorld = editor.editorWorld else { return }
                     
-                    // Сохраняем в папку Документы (или в папку открытого проекта)
-                    let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
-                    let saveURL = paths[0].appendingPathComponent("saved_scene.json")
+                    // Если проект открыт — сохраняем в MyFirstGame/Resources/Scenes/MainLevel.json,
+                    // иначе падаем обратно на Documents
+                    let saveURL = editor.currentSceneURL ?? FileManager.default
+                        .urls(for: .documentDirectory, in: .userDomainMask)[0]
+                        .appendingPathComponent("saved_scene.json")
                     
                     do {
-                        // Передаем чистый world и игровую камеру (чтобы не перезаписать её камерой редактора)
-                        try SceneSaver.save(scene: editorWorld.world,
-                                            manager: editorWorld.world.manager,
-                                            cameraID: editorWorld.gameCameraID,
-                                            to: saveURL)
-                        print("Сцена сохранена по пути: \(saveURL.path)")
+                        try SceneSaver.save(
+                            scene: editorWorld.world,
+                            manager: editorWorld.world.manager,
+                            cameraID: editorWorld.gameCameraID,
+                            to: saveURL
+                        )
+                        print("✅ Сцена сохранена в проект: \(saveURL.path)")
                     } catch {
-                        print("Ошибка сохранения: \(error)")
+                        print("⚠️ Ошибка сохранения: \(error)")
                     }
                 }
-                
+                .disabled(editor.currentProject == nil)
             }
             .frame(width: 450) // Чуть увеличили ширину для читаемости
         }

@@ -323,7 +323,5 @@ struct FloatInput: View {
         set(&t, v)
         manager.addComponent(component: t, to: entity)
     }
-    
-    
 }
 

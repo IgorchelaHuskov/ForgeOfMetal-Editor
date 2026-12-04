@@ -13,27 +13,23 @@ import EngineCore
 @Observable
 class EditorWorld {
     var editorCameraID: Entity!
-    var gameCameraID: Entity?
+    var gameCameraID:   Entity?
     var selectedEntity: Entity?
     
-    let world: World
-    let device: MTLDevice
-    let textureController = TextureController()
+    var project:            GameProject?
+    var currentSceneURL:    URL?
     
-    init(device: MTLDevice, sceneURL: URL?) {
-        self.device = device
-        self.world = World(device: device)
-        if let url = sceneURL {
-            do {
-                try world.loadScene(from: url, textureController: textureController)
-                
-                self.gameCameraID = world.activeCameraID
-            } catch {
-                print("⚠️ Scene load failed: \(error)")
-            }
-        }
+    let world:  World
+    let device: MTLDevice
+    
+    init(device: MTLDevice, project: GameProject? = nil, sceneURL: URL? = nil) {
+        self.device             = device
+        self.project            = project
+        self.currentSceneURL    = sceneURL
+        self.world              = World(device: device)
         
-        setupEditorCameras()
+        if let url = sceneURL { loadScene(from: url) }
+        
         world.systems = [
             FreeFlyCameraSystem(),
             ShadowCameraSystem(),
@@ -41,6 +37,36 @@ class EditorWorld {
         ]
         world.rebuildLightBuffers()
     }
+    
+    func loadScene(from url: URL) {
+        do {
+            try world.loadScene(from: url, baseAssetsURL: project?.resourcesURL)
+            self.currentSceneURL = url
+            self.gameCameraID = world.activeCameraID
+            world.rebuildLightBuffers()
+        } catch { print("⚠️ Scene load failed: \(error)") }
+    }
+    
+    func open(project: GameProject, sceneURL: URL?) {
+        self.project = project
+        self.currentSceneURL = sceneURL ?? project.scenesURL.appendingPathComponent("MainLevel.json")
+        self.selectedEntity = nil
+        self.gameCameraID = nil
+        
+        // 1. Полностью очищаем менеджер от старых сущностей и камер
+        world.manager.removeAllEntities()
+        world.textureController.clearCacheTextures()
+        world.textureController.baseAssetsURL = project.resourcesURL
+        // 2. Если в проекте уже есть сохранённая сцена — загружаем её
+        if let url = sceneURL, FileManager.default.fileExists(atPath: url.path) {
+            loadScene(from: url)
+        }
+        // 3. Создаём заново камеру редактора, делаем её активной и обновляем буферы
+        setupEditorCameras()
+        world.rebuildLightBuffers()
+    }
+
+
     
     func setupEditorCameras() {
         // 1. Камера Редактора (Свободный полет)
@@ -99,7 +125,7 @@ class EditorWorld {
     // Добавление примитива (Куб, Сфера и т.д.)
     func addPrimitive(_ primitive: Primitive) {
         let name = String(describing: primitive)
-        let newEntity = ModelLoader.loadPrimitive(type: primitive, named: name, manager: world.manager, device: device, textureController: textureController)
+        let newEntity = ModelLoader.loadPrimitive(type: primitive, named: name, manager: world.manager, device: device, textureController: world.textureController)
         
         // Ставим перед камерой
         positionInFrontOfCamera(entity: newEntity)
@@ -110,7 +136,11 @@ class EditorWorld {
     
     // Добавление USDZ модели
     func addModel(named modelName: String) {
-        let newEntity = ModelLoader.loadModel(named: modelName, manager: world.manager, device: device, textureController: textureController)
+        let newEntity = ModelLoader.loadModel(named: modelName,
+                                              from: project?.modelsURL, 
+                                              manager: world.manager,
+                                              device: device,
+                                              textureController: world.textureController)
         positionInFrontOfCamera(entity: newEntity)
         selectedEntity = newEntity
     }
@@ -131,31 +161,45 @@ class EditorWorld {
     
     /// Возвращает список всех .usdz моделей в бандле
     func availableModels() -> [String] {
-        var names: [String] = []
+        guard let modelsDir = project?.modelsURL else { return [] }
+        print("📂 Ищу модели по пути: \(modelsDir.path)")
         
-        // Ищем и USDZ, и USDA
-        let usdzPaths = Bundle.main.paths(forResourcesOfType: "usdz", inDirectory: nil)
-        let usdaPaths = Bundle.main.paths(forResourcesOfType: "usda", inDirectory: nil)
-        
-        let allPaths = usdzPaths + usdaPaths
-        names = allPaths.compactMap { URL(fileURLWithPath: $0).lastPathComponent }
-        
-        return names.sorted()
+        do {
+            let files = try FileManager.default.contentsOfDirectory(
+                at: modelsDir,
+                includingPropertiesForKeys: nil,
+                options: [.skipsHiddenFiles]
+            )
+            let models = files
+                .filter { ["usdz", "usda", "obj"].contains($0.pathExtension.lowercased()) }
+                .map { $0.lastPathComponent }
+                .sorted()
+            print("✅ Найдено моделей: \(models)")
+            return models
+        } catch {
+            print("❌ Ошибка чтения папки: \(error)")
+            return []
+        }
     }
+
     
     /// Возвращает список имен всех текстур в бандле (без расширения)
     func availableTextures() -> [String] {
-        let extensions = ["png", "jpg", "jpeg"]
-        var textureNames: Set<String> = []
+        guard let texturesDir = project?.texturesURL else { return [] }
+        return scanFiles(in: texturesDir, extensions: ["png", "jpg", "jpeg", "hdr"])
+    }
+    
+    private func scanFiles(in directory: URL, extensions: [String]) -> [String] {
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ) else { return [] }
         
-        for ext in extensions {
-            let paths = Bundle.main.paths(forResourcesOfType: ext, inDirectory: nil)
-            for path in paths {
-                let name = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
-                textureNames.insert(name)
-            }
-        }
-        return Array(textureNames).sorted()
+        return files
+            .filter { extensions.contains($0.pathExtension.lowercased()) }
+            .map { $0.lastPathComponent }
+            .sorted()
     }
     
     func applyTexture(name: String, type: TextureIndices) {
@@ -178,7 +222,7 @@ class EditorWorld {
                 }
             } else {
                 // Если передали имя — загружаем
-                material.setTexture(name: name, type: type, device: device, textureController: textureController)
+                material.setTexture(name: name, type: type, device: device, textureController: world.textureController)
             }
             
             world.manager.addComponent(component: material, to: entity)
@@ -257,6 +301,5 @@ class EditorWorld {
             world.rebuildLightBuffers()
         }
     }
-
-    
 }
+

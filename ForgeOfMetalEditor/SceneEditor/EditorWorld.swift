@@ -74,7 +74,7 @@ class EditorWorld {
         world.manager.addComponent(component: CameraComponent(), to: editorCameraID)
         world.manager.addComponent(component: FreeFlyCameraComponent(), to: editorCameraID)
         var transform = TransformComponent()
-        transform.position = [0, 0, 0] // Ставим рядом с деревней!
+        transform.position = [0, 2, 0] // Ставим рядом с деревней!
         world.manager.addComponent(component: transform, to: editorCameraID)
         
         // По умолчанию включаем TPS камеру

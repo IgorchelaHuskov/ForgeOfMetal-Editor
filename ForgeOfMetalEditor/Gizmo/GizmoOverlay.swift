@@ -811,23 +811,32 @@ final class GizmoOverlay: TiledPassOverlay {
               let planeNormal = dragPlaneNormal,
               let entity = dragEntity,
               let startWorldPivot = dragStartWorldPivot
-        else { return }
+                else { return }
         let viewSize = CGSize(width:  CGFloat(params.width)  / Renderer.scaleFactor,
                               height: CGFloat(params.height) / Renderer.scaleFactor)
         guard let cursor = InputController.shared.touchLocation ?? InputController.shared.hoverLocation,
               let ray = GizmoHitTest.makeRay(screenPoint: cursor,
-                                              viewSize: viewSize,
-                                              uniforms: uniforms),
+                                             viewSize: viewSize,
+                                             uniforms: uniforms),
               let hit = GizmoHitTest.rayPlaneIntersection(ray: ray,
                                                           planePoint: planeOrigin,
                                                           planeNormal: planeNormal)
-        else { return }
-
+                else { return }
+        
         // Насколько уехала точка захвата вдоль оси
         let sNow = dot(hit - planeOrigin, axisDir)
         let delta = sNow - dragStartAxisParam
-
-        let newWorldPivot = startWorldPivot + axisDir * delta
+        
+        var newWorldPivot = startWorldPivot + axisDir * delta
+        if InputController.shared.keysPressed.contains(.leftShift)  {
+            let snapStep: Float = 0.5 // Шаг сетки (полметра)
+            
+            // Округляем каждую ось до ближайшего кратного 0.5
+            newWorldPivot.x = round(newWorldPivot.x / snapStep) * snapStep
+            newWorldPivot.y = round(newWorldPivot.y / snapStep) * snapStep
+            newWorldPivot.z = round(newWorldPivot.z / snapStep) * snapStep
+        }
+        
         applyWorldPivot(newWorldPivot, to: entity, scene: scene)
     }
     

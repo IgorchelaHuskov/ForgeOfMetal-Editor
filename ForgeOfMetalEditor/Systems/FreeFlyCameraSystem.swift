@@ -22,6 +22,10 @@ struct FreeFlyCameraSystem: System {
         let input = InputController.shared
         let editorInput = EditorInput.shared
         
+        if input.isCommandPressed {
+            return
+        }
+        
         // Находим сущность камеры редактора через запрос компонента (без scene.editorCameraID!)
         for (entity, var fpCamera) in manager.query(FreeFlyCameraComponent.self) {
             // Двигаем камеру, только если она сейчас активна во вьюпорте

@@ -6,6 +6,8 @@
 //
 
 import AppKit
+import Engine
+import GameController
 
 @MainActor
 final class EditorInput {
@@ -15,28 +17,40 @@ final class EditorInput {
     var gizmoCaptured: Bool = false
     var duplicateRequested: Bool = false
     var deleteRequested: Bool = false
+    var isCommandPressed: Bool = false
     
     private init() {
-        NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
-            // Если пользователь печатает название объекта в InspectorPanel — не перехватываем клавиши!
+        NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { [weak self] event in
             if let responder = NSApp.keyWindow?.firstResponder, responder is NSTextView {
                 return event
             }
             
-            // Cmd + D -> Дублировать сущность
-            if event.modifierFlags.contains(.command),
-               event.charactersIgnoringModifiers?.lowercased() == "d" {
-                Task { @MainActor in
-                    self?.duplicateRequested = true
+            Task { @MainActor in
+                let isCmd = event.modifierFlags.contains(.command)
+                self?.isCommandPressed = isCmd
+                // ★ СИНХРОНИЗИРУЕМ С ДВИЖКОМ
+                InputController.shared.isCommandPressed = isCmd
+                
+                // Если зажат Cmd — чистим WASD, чтобы камера не ехала
+                if isCmd {
+                    InputController.shared.keysPressed.remove(.keyW)
+                    InputController.shared.keysPressed.remove(.keyA)
+                    InputController.shared.keysPressed.remove(.keyS)
+                    InputController.shared.keysPressed.remove(.keyD)
                 }
+            }
+            
+            // Cmd + D
+            if event.type == .keyDown,
+               event.modifierFlags.contains(.command),
+               event.charactersIgnoringModifiers?.lowercased() == "d" {
+                Task { @MainActor in self?.duplicateRequested = true }
                 return nil
             }
             
-            // Backspace (51) или Forward Delete (117) -> Удалить сущность
-            if event.keyCode == 51 || event.keyCode == 117 {
-                Task { @MainActor in
-                    self?.deleteRequested = true
-                }
+            // Delete
+            if event.type == .keyDown && (event.keyCode == 51 || event.keyCode == 117) {
+                Task { @MainActor in self?.deleteRequested = true }
                 return nil
             }
             

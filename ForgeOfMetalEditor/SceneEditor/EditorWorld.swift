@@ -22,11 +22,11 @@ class EditorWorld {
     let world:  World
     let device: MTLDevice
     
-    init(device: MTLDevice, project: GameProject? = nil, sceneURL: URL? = nil) {
+    init(device: MTLDevice, library: MTLLibrary,  project: GameProject? = nil, sceneURL: URL? = nil) {
         self.device             = device
         self.project            = project
         self.currentSceneURL    = sceneURL
-        self.world              = World(device: device)
+        self.world              = World(device: device, library: library)
         
         if let url = sceneURL { loadScene(from: url) }
         

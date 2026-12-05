@@ -24,7 +24,7 @@ final class EditorController: NSObject, MTKViewDelegate {
         let device = metalView.device!
         let sceneURL = Bundle.main.url(forResource: "scene", withExtension: "json")
         // 2. Создаем EditorWorld (он внутри себя создает чистый World и загружает сцену)
-        self.editorWorld = EditorWorld(device: device, sceneURL: sceneURL)
+        self.editorWorld = EditorWorld(device: device, library: Renderer.library, sceneURL: sceneURL)
         self.state.editorWorld = self.editorWorld
         
         super.init()

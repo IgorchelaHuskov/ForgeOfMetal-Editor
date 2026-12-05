@@ -172,6 +172,51 @@ struct PropertiesPanel: View {
                     Text("No entity selected")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    
+                    Divider().padding(.vertical, 8)
+                        
+                    // В PropertiesPanel, блок Scene Environment:
+                    Text("Scene Environment").font(.headline)
+
+                    if let scene = state.editorWorld {
+                        VStack(alignment: .leading, spacing: 8) {
+                            // 1. Основная текстура неба
+                            Menu("Sky Texture: \(scene.world.skyboxTextureName ?? "None")") {
+                                Button("None (Remove)") {
+                                    scene.world.setSkybox(skyTextureName: "", diffuseTextureName: "")
+                                    state.notifyComponentChanged()
+                                }
+                                Divider()
+                                ForEach(scene.availableTextures(), id: \.self) { tex in
+                                    Button(tex) {
+                                        let currentDiffuse = scene.world.skyboxDiffuseTextureName ?? ""
+                                        scene.world.setSkybox(skyTextureName: tex, diffuseTextureName: currentDiffuse)
+                                        state.notifyComponentChanged()
+                                    }
+                                }
+                            }
+                            .menuStyle(.borderlessButton)
+                            
+                            // 2. Irradiance / Diffuse карта освещения (если используется в PBR-шейдере)
+                            Menu("Diffuse IBL: \(scene.world.skyboxDiffuseTextureName ?? "None")") {
+                                Button("None (Remove)") {
+                                    let currentSky = scene.world.skyboxTextureName ?? ""
+                                    scene.world.setSkybox(skyTextureName: currentSky, diffuseTextureName: "")
+                                    state.notifyComponentChanged()
+                                }
+                                Divider()
+                                ForEach(scene.availableTextures(), id: \.self) { tex in
+                                    Button(tex) {
+                                        let currentSky = scene.world.skyboxTextureName ?? ""
+                                        scene.world.setSkybox(skyTextureName: currentSky, diffuseTextureName: tex)
+                                        state.notifyComponentChanged()
+                                    }
+                                }
+                            }
+                            .menuStyle(.borderlessButton)
+                        }
+                    }
+
                 }
                 
                 Spacer() // Прижимает контент к верху

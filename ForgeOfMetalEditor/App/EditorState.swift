@@ -5,6 +5,7 @@
 //  Created by Igorchela on 19.10.2026.
 //
 
+import UniformTypeIdentifiers
 import Observation
 import MetalKit
 import Engine
@@ -80,8 +81,33 @@ final class EditorState {
             notifyComponentChanged()
         }
     }
-
-    
 }
 
 
+extension EditorState {
+    /// Открывает Finder в папке проекта и возвращает относительный путь файла внутри неё
+    func pickAsset(in subfolder: URL?, allowedExtensions: [String], title: String) -> String? {
+        guard let targetFolder = subfolder else { return nil }
+        
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = targetFolder
+        panel.message = title
+        panel.allowedContentTypes = allowedExtensions.compactMap { UTType(filenameExtension: $0) }
+        
+        guard panel.runModal() == .OK, let selectedURL = panel.url else { return nil }
+        
+        let basePath = targetFolder.standardizedFileURL.path + "/"
+        let selectedPath = selectedURL.standardizedFileURL.path
+        
+        guard selectedPath.hasPrefix(basePath) else {
+            print("⚠️ Выберите файл из папки ресурсов проекта: \(targetFolder.path)")
+            return nil
+        }
+        
+        // Возвращает путь относительно Models/ или Textures/ (например, "Modules_USDZ/wall.usdz")
+        return String(selectedPath.dropFirst(basePath.count))
+    }
+}

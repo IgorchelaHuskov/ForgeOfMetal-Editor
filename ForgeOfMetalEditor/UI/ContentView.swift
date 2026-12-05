@@ -76,18 +76,17 @@ struct ContentView: View {
                 }
                 
                 // Меню добавления USDZ моделей ---
-                if let scene = editor.editorWorld {
-                    Menu("Add Model from Bundle") {
-                        ForEach(scene.availableModels(), id: \.self) { modelName in
-                            Button(modelName) {
-                                // Вызываем метод, который мы написали ранее
-                                scene.addModel(named: modelName)
-                            }
-                        }
+                Button("Add Model...") {
+                    if let relativePath = editor.pickAsset(
+                        in: editor.currentProject?.modelsURL,
+                        allowedExtensions: ["usdz", "usda", "obj"],
+                        title: "Выберите 3D-модель (из папки Models или любую другую для импорта)"
+                    ) {
+                        editor.editorWorld?.addModel(named: relativePath)
+                        editor.notifyComponentChanged()
                     }
-                    .menuStyle(.borderlessButton)
-                    .frame(maxWidth: 400)
                 }
+                .disabled(editor.currentProject == nil)
                 
                 
                 

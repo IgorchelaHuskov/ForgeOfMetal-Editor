@@ -115,58 +115,128 @@ struct PropertiesPanel: View {
                     Text("Material").font(.headline)
                     
                     VStack(alignment: .leading, spacing: 8) {
-                        // 1. Меню для BaseColor (Цвет)
-                        Menu("Set Base Color") {
-                            ForEach(scene.availableTextures(), id: \.self) { tex in
-                                Button(tex) { scene.applyTexture(name: tex, type: BaseColor) }
+                        // 1. Base Color
+                        HStack {
+                            Text("Base Color:")
+                            Spacer()
+                            Button("Choose...") {
+                                if let texPath = state.pickAsset(
+                                    in: state.currentProject?.texturesURL,
+                                    allowedExtensions: ["png", "jpg", "jpeg"],
+                                    title: "Выберите текстуру базового цвета"
+                                ) {
+                                    scene.applyTexture(name: texPath, type: BaseColor)
+                                    state.notifyComponentChanged()
+                                }
                             }
-                        }
-                        // 2. Меню для Normal (Нормали)
-                        Menu("Set Normal Map") {
-                            Button("None (Remove)") { scene.applyTexture(name: "", type: NormalTexture) }
-                            Divider()
-                            ForEach(scene.availableTextures(), id: \.self) { tex in
-                                Button(tex) { scene.applyTexture(name: tex, type: NormalTexture) }
-                            }
-                        }
-                        // 3. Меню для Roughness (Шероховатость)
-                        Menu("Set Roughness") {
-                            Button("None (Remove)") { scene.applyTexture(name: "", type: RoughnessTexture) }
-                            Divider()
-                            ForEach(scene.availableTextures(), id: \.self) { tex in
-                                Button(tex) { scene.applyTexture(name: tex, type: RoughnessTexture) }
-                            }
-                        }
-                        // 4. Меню для AO (Затенение)
-                        Menu("Set AO") {
-                            Button("None (Remove)") { scene.applyTexture(name: "", type: AOTexture) }
-                            Divider()
-                            ForEach(scene.availableTextures(), id: \.self) { tex in
-                                Button(tex) { scene.applyTexture(name: tex, type: AOTexture) }
+                            Button("✕") {
+                                scene.applyTexture(name: "", type: BaseColor)
+                                state.notifyComponentChanged()
                             }
                         }
                         
-                        // 5. Меню для Metalic
-                        Menu("Set Metalic") {
-                            Button("None (Remove)") { scene.applyTexture(name: "", type: MetallicTexture) }
-                            Divider()
-                            ForEach(scene.availableTextures(), id: \.self) { tex in
-                                Button(tex) { scene.applyTexture(name: tex, type: MetallicTexture) }
+                        // 2. Normal Map
+                        HStack {
+                            Text("Normal Map:")
+                            Spacer()
+                            Button("Choose...") {
+                                if let texPath = state.pickAsset(
+                                    in: state.currentProject?.texturesURL,
+                                    allowedExtensions: ["png", "jpg", "jpeg"],
+                                    title: "Выберите карту нормалей"
+                                ) {
+                                    scene.applyTexture(name: texPath, type: NormalTexture)
+                                    state.notifyComponentChanged()
+                                }
+                            }
+                            Button("✕") {
+                                scene.applyTexture(name: "", type: NormalTexture)
+                                state.notifyComponentChanged()
                             }
                         }
                         
-                        // 6. Меню для Opacity (Прозрачность)
-                        Menu("Set Opacity") {
-                            Button("None (Remove)") { scene.applyTexture(name: "", type: OpacityTexture) }
-                            Divider()
-                            ForEach(scene.availableTextures(), id: \.self) { tex in
-                                Button(tex) { scene.applyTexture(name: tex, type: OpacityTexture) }
+                        // 3. Roughness
+                        HStack {
+                            Text("Roughness:")
+                            Spacer()
+                            Button("Choose...") {
+                                if let texPath = state.pickAsset(
+                                    in: state.currentProject?.texturesURL,
+                                    allowedExtensions: ["png", "jpg", "jpeg"],
+                                    title: "Выберите текстуру шероховатости"
+                                ) {
+                                    scene.applyTexture(name: texPath, type: RoughnessTexture)
+                                    state.notifyComponentChanged()
+                                }
+                            }
+                            Button("✕") {
+                                scene.applyTexture(name: "", type: RoughnessTexture)
+                                state.notifyComponentChanged()
                             }
                         }
                         
+                        // 4. AO
+                        HStack {
+                            Text("AO:")
+                            Spacer()
+                            Button("Choose...") {
+                                if let texPath = state.pickAsset(
+                                    in: state.currentProject?.texturesURL,
+                                    allowedExtensions: ["png", "jpg", "jpeg"],
+                                    title: "Выберите текстуру затенения (AO)"
+                                ) {
+                                    scene.applyTexture(name: texPath, type: AOTexture)
+                                    state.notifyComponentChanged()
+                                }
+                            }
+                            Button("✕") {
+                                scene.applyTexture(name: "", type: AOTexture)
+                                state.notifyComponentChanged()
+                            }
+                        }
+                        
+                        // 5. Metallic
+                        HStack {
+                            Text("Metallic:")
+                            Spacer()
+                            Button("Choose...") {
+                                if let texPath = state.pickAsset(
+                                    in: state.currentProject?.texturesURL,
+                                    allowedExtensions: ["png", "jpg", "jpeg"],
+                                    title: "Выберите текстуру металличности"
+                                ) {
+                                    scene.applyTexture(name: texPath, type: MetallicTexture)
+                                    state.notifyComponentChanged()
+                                }
+                            }
+                            Button("✕") {
+                                scene.applyTexture(name: "", type: MetallicTexture)
+                                state.notifyComponentChanged()
+                            }
+                        }
+                        
+                        // 6. Opacity
+                        HStack {
+                            Text("Opacity:")
+                            Spacer()
+                            Button("Choose...") {
+                                if let texPath = state.pickAsset(
+                                    in: state.currentProject?.texturesURL,
+                                    allowedExtensions: ["png", "jpg", "jpeg"],
+                                    title: "Выберите текстуру прозрачности"
+                                ) {
+                                    scene.applyTexture(name: texPath, type: OpacityTexture)
+                                    state.notifyComponentChanged()
+                                }
+                            }
+                            Button("✕") {
+                                scene.applyTexture(name: "", type: OpacityTexture)
+                                state.notifyComponentChanged()
+                            }
+                        }
                     }
-                    .menuStyle(.borderlessButton) // Делает меню компактными
-                    .frame(maxWidth: 200, alignment: .leading)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     
                 } else {
                     Text("No entity selected")
@@ -181,40 +251,29 @@ struct PropertiesPanel: View {
                     if let scene = state.editorWorld {
                         VStack(alignment: .leading, spacing: 8) {
                             // 1. Основная текстура неба
-                            Menu("Sky Texture: \(scene.world.skyboxTextureName ?? "None")") {
-                                Button("None (Remove)") {
-                                    scene.world.setSkybox(skyTextureName: "", diffuseTextureName: "")
-                                    state.notifyComponentChanged()
+                            HStack {
+                                Text("Skybox HDR:")
+                                Spacer()
+                                Button(scene.world.skyboxTextureName ?? "Choose HDR...") {
+                                    if let skyPath = state.pickAsset(
+                                        in: state.currentProject?.texturesURL,
+                                        allowedExtensions: ["hdr", "exr", "ktx", "png"],
+                                        title: "Выберите HDR панораму или кубмапу неба"
+                                    ) {
+                                        scene.world.setSkybox(skyTextureName: skyPath, diffuseTextureName: "")
+                                        state.notifyComponentChanged()
+                                    }
                                 }
-                                Divider()
-                                ForEach(scene.availableTextures(), id: \.self) { tex in
-                                    Button(tex) {
-                                        let currentDiffuse = scene.world.skyboxDiffuseTextureName ?? ""
-                                        scene.world.setSkybox(skyTextureName: tex, diffuseTextureName: currentDiffuse)
+                                if let name = scene.world.skyboxTextureName, !name.isEmpty {
+                                    Button("✕") {
+                                        scene.world.setSkybox(skyTextureName: "", diffuseTextureName: "")
                                         state.notifyComponentChanged()
                                     }
                                 }
                             }
-                            .menuStyle(.borderlessButton)
-                            
-                            // 2. Irradiance / Diffuse карта освещения (если используется в PBR-шейдере)
-                            Menu("Diffuse IBL: \(scene.world.skyboxDiffuseTextureName ?? "None")") {
-                                Button("None (Remove)") {
-                                    let currentSky = scene.world.skyboxTextureName ?? ""
-                                    scene.world.setSkybox(skyTextureName: currentSky, diffuseTextureName: "")
-                                    state.notifyComponentChanged()
-                                }
-                                Divider()
-                                ForEach(scene.availableTextures(), id: \.self) { tex in
-                                    Button(tex) {
-                                        let currentSky = scene.world.skyboxTextureName ?? ""
-                                        scene.world.setSkybox(skyTextureName: currentSky, diffuseTextureName: tex)
-                                        state.notifyComponentChanged()
-                                    }
-                                }
-                            }
-                            .menuStyle(.borderlessButton)
                         }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                     }
 
                 }
@@ -369,4 +428,3 @@ struct FloatInput: View {
         manager.addComponent(component: t, to: entity)
     }
 }
-

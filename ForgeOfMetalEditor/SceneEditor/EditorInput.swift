@@ -18,6 +18,8 @@ final class EditorInput {
     var duplicateRequested: Bool = false
     var deleteRequested: Bool = false
     var isCommandPressed: Bool = false
+    var groupRequested: Bool = false
+    var ungroupRequested: Bool = false
     
     private init() {
         NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { [weak self] event in
@@ -48,6 +50,19 @@ final class EditorInput {
                 return nil
             }
             
+            if event.type == .keyDown,
+               event.modifierFlags.contains(.command),
+               event.charactersIgnoringModifiers?.lowercased() == "g" {
+                Task { @MainActor in
+                    if event.modifierFlags.contains(.shift) {
+                        self?.ungroupRequested = true
+                    } else {
+                        self?.groupRequested = true
+                    }
+                }
+                return nil
+            }
+            
             // Delete
             if event.type == .keyDown && (event.keyCode == 51 || event.keyCode == 117) {
                 Task { @MainActor in self?.deleteRequested = true }
@@ -75,5 +90,15 @@ final class EditorInput {
     func consumeDeleteRequest() -> Bool {
         defer { deleteRequested = false }
         return deleteRequested
+    }
+    
+    func consumeGroupRequest() -> Bool {
+        defer { groupRequested = false }
+        return groupRequested
+    }
+
+    func consumeUngroupRequest() -> Bool {  
+        defer { ungroupRequested = false }
+        return ungroupRequested
     }
 }

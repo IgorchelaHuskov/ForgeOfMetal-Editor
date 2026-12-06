@@ -14,10 +14,20 @@ import EngineCore
 class EditorWorld {
     var editorCameraID: Entity!
     var gameCameraID:   Entity?
-    var selectedEntity: Entity?
-    
-    var project:            GameProject?
+    var project:        GameProject?
     var currentSceneURL:    URL?
+    
+    var selectedEntities: [Entity] = []
+    var selectedEntity: Entity? {
+        get { selectedEntities.first }
+        set {
+            if let newValue = newValue {
+                selectedEntities = [newValue]
+            } else {
+                selectedEntities = []
+            }
+        }
+    }
     
     let world:  World
     let device: MTLDevice
@@ -65,8 +75,6 @@ class EditorWorld {
         setupEditorCameras()
         world.rebuildLightBuffers()
     }
-
-
     
     func setupEditorCameras() {
         // 1. Камера Редактора (Свободный полет)
@@ -79,6 +87,73 @@ class EditorWorld {
         
         // По умолчанию включаем TPS камеру
         world.activeCameraID = editorCameraID
+    }
+    
+    func select(_ entity: Entity, additive: Bool = false) {
+        if additive {
+            if selectedEntities.contains(entity) {
+                selectedEntities.removeAll { $0 == entity }
+            } else {
+                selectedEntities.append(entity)
+            }
+        } else {
+            selectedEntities = [entity]
+        }
+    }
+    
+    func groupSelectedEntities() {
+        guard selectedEntities.count > 1 else { return }
+        
+        // 1. Создаём пустую сущность-группу
+        let group = world.manager.createEntity()
+        world.manager.addComponent(component: GroupComponent(), to: group)
+        
+        // 2. Считаем среднее мировое положение выделенных (для гизмо)
+        var sumPos = float3.zero
+        for e in selectedEntities {
+            let world = world.manager.worldMatrix(for: e)
+            sumPos += world.columns.3.xyz
+        }
+        let center = sumPos / Float(selectedEntities.count)
+        
+        // 3. Ставим группу в центр
+        var groupTransform = TransformComponent()
+        groupTransform.position = center
+        world.manager.addComponent(component: groupTransform, to: group)
+        
+        // 4. Прикрепляем всех к группе, СОХРАНЯЯ МИРОВЫЕ ТРАНСФОРМЫ
+        for e in selectedEntities {
+            world.manager.attach(child: e, to: group, keepWorldTransform: true)
+        }
+    
+        // 5. Выделяем группу (теперь гизмо двигает всю группу целиком)
+        selectedEntities = [group]
+    }
+    
+    func ungroupSelectedEntity() {
+        guard let selected = selectedEntity,
+              let childrenComp = world.manager.getComponent(for: selected) as ChildrenComponent?,
+              !childrenComp.children.isEmpty
+        else {
+            print("⚠️ Ungroup: выбранная сущность не является группой")
+            return
+        }
+        
+        // 1. Запоминаем детей (копируем массив, т.к. будем менять ChildrenComponent)
+        let children = childrenComp.children
+        
+        // 2. Отвязываем каждого ребёнка от группы, СОХРАНЯЯ мировую позицию
+        for child in children {
+            world.manager.detach(child: child, keepWorldTransform: true)
+        }
+        
+        // 3. Удаляем саму пустышку-группу (она уже никому не нужна)
+        world.manager.removeEntity(selected)
+        
+        // 4. Выделяем всех бывших детей, чтобы пользователь сразу их видел
+        selectedEntities = children
+        
+        print("📦 Разгруппировано \(children.count) объектов из Entity \(selected)")
     }
     
     func duplicateSelectedEntity() {

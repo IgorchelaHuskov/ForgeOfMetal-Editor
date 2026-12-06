@@ -14,8 +14,24 @@ struct HierarchyPanel: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Scene Hierarchy")
-                .font(.headline)
+            HStack {
+                Text("Scene Hierarchy")
+                    .font(.headline)
+                Spacer()
+                
+                // ★ КНОПКИ ГРУППИРОВКИ
+                Button(action: { state.editorWorld?.groupSelectedEntities() }) {
+                    Image(systemName: "rectangle.stack.badge.plus")
+                }
+                .help("Group Selected (Cmd+G)")
+                .disabled((state.editorWorld?.selectedEntities.count ?? 0) < 2)
+                
+                Button(action: { state.editorWorld?.ungroupSelectedEntity() }) {
+                    Image(systemName: "rectangle.stack.badge.minus")
+                }
+                .help("Ungroup (Cmd+Shift+G)")
+                .disabled(state.selectedEntity == nil)
+            }
             
             List(state.sceneEntities, id: \.self) { entity in
                 HStack(spacing: 8) {
@@ -32,18 +48,25 @@ struct HierarchyPanel: View {
                 .padding(.horizontal, 6)
                 .background(
                     RoundedRectangle(cornerRadius: 6)
-                        .fill(state.selectedEntity == entity ? Color.accentColor.opacity(0.3) : Color.clear)
+                    // ★ ПРОВЕРЯЕМ МАССИВ ВЫДЕЛЕННЫХ, А НЕ ОДИН ОБЪЕКТ
+                        .fill(isSelected(entity) ? Color.accentColor.opacity(0.3) : Color.clear)
                 )
-                .contentShape(Rectangle()) // Чтобы кликалась вся строка, а не только текст
+                .contentShape(Rectangle())
                 .onTapGesture {
-                    state.selectedEntity = entity
+                    // ★ МУЛЬТИВЫДЕЛЕНИЕ ПО CMD
+                    let additive = NSEvent.modifierFlags.contains(.command)
+                    state.editorWorld?.select(entity, additive: additive)
                 }
             }
             .listStyle(.plain)
-            .frame(height: 220) // Фиксированная высота как в Blender справа сверху
+            .frame(height: 220)
             .background(Color(nsColor: .controlBackgroundColor))
             .cornerRadius(8)
         }
+    }
+    
+    private func isSelected(_ entity: Entity) -> Bool {
+        return state.editorWorld?.selectedEntities.contains(entity) ?? false
     }
     
     // Определяем имя объекта
@@ -74,8 +97,8 @@ struct HierarchyPanel: View {
         
         return "Entity_\(entity)"
     }
-
-
+    
+    
     
     // Подбираем иконку по типу объекта
     private func iconName(for entity: Entity) -> String {

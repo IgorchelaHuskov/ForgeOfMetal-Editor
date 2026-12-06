@@ -60,7 +60,13 @@ final class EditorController: NSObject, MTKViewDelegate {
         
         // 2. Обрабатываем действия редактора через EditorWorld (а не через World!)
         if let pickPoint = EditorInput.shared.consumePickRequest() {
-            editorWorld.selectedEntity = renderer.tiledRenderPass.readEntityID(at: pickPoint)
+            if let hit = renderer.tiledRenderPass.readEntityID(at: pickPoint) {
+                // Cmd+клик = мультивыделение
+                let additive = NSEvent.modifierFlags.contains(.command)
+                state.editorWorld?.select(hit, additive: additive)
+            } else {
+                state.editorWorld?.selectedEntities = []
+            }
         }
         
         if EditorInput.shared.consumeDuplicateRequest() {
@@ -71,6 +77,14 @@ final class EditorController: NSObject, MTKViewDelegate {
         if EditorInput.shared.consumeDeleteRequest() {
             editorWorld.deleteSelectedEntity()
             state.notifyComponentChanged()
+        }
+        
+        if EditorInput.shared.consumeGroupRequest() {
+            state.editorWorld?.groupSelectedEntities()
+        }
+
+        if EditorInput.shared.consumeUngroupRequest() {
+            state.editorWorld?.ungroupSelectedEntity()
         }
         
         // 3. Рисуем чистый World, передавая ID выделенного объекта для подсветки

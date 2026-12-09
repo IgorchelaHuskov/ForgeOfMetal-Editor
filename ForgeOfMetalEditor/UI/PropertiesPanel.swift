@@ -113,130 +113,78 @@ struct PropertiesPanel: View {
                     
                     // --- 2. БЛОК МАТЕРИАЛОВ ---
                     Text("Material").font(.headline)
-                    
-                    VStack(alignment: .leading, spacing: 8) {
-                        // 1. Base Color
-                        HStack {
-                            Text("Base Color:")
-                            Spacer()
-                            Button("Choose...") {
-                                if let texPath = state.pickAsset(
-                                    in: state.currentProject?.texturesURL,
-                                    allowedExtensions: ["png", "jpg", "jpeg"],
-                                    title: "Выберите текстуру базового цвета"
-                                ) {
-                                    scene.applyTexture(name: texPath, type: BaseColor)
-                                    state.notifyComponentChanged()
-                                }
-                            }
-                            Button("✕") {
-                                scene.applyTexture(name: "", type: BaseColor)
-                                state.notifyComponentChanged()
+
+                    // Выносим поиск в замыкание, чтобы не ломать ViewBuilder
+                    let (materialTarget, materialComp): (Entity, MaterialComponent?) = {
+                        if let mat = state.entityManager?.getComponent(for: selected) as MaterialComponent? {
+                            return (selected, mat)
+                        }
+                        let children = state.entityManager?.children(of: selected) ?? []
+                        for child in children {
+                            if let childMat = state.entityManager?.getComponent(for: child) as MaterialComponent? {
+                                return (child, childMat)
                             }
                         }
-                        
-                        // 2. Normal Map
-                        HStack {
-                            Text("Normal Map:")
-                            Spacer()
-                            Button("Choose...") {
-                                if let texPath = state.pickAsset(
-                                    in: state.currentProject?.texturesURL,
-                                    allowedExtensions: ["png", "jpg", "jpeg"],
-                                    title: "Выберите карту нормалей"
-                                ) {
-                                    scene.applyTexture(name: texPath, type: NormalTexture)
-                                    state.notifyComponentChanged()
-                                }
+                        return (selected, nil)
+                    }()
+
+                    if let mat = materialComp {
+                        VStack(alignment: .leading, spacing: 8) {
+                            
+                            // ★ ДОБАВЛЯЕМ СЛАЙДЕРЫ ДЛЯ ОТЛАДКИ СВЕТА
+                            HStack {
+                                Text("Roughness:")
+                                Slider(value: Binding(
+                                    get: { Double(mat.material.roughness) },
+                                    set: { newValue in
+                                        var comp = mat
+                                        comp.material.roughness = Float(newValue)
+                                        state.entityManager?.addComponent(component: comp, to: materialTarget)
+                                        state.notifyComponentChanged()
+                                    }
+                                ), in: 0...1)
+                                Text("\(mat.material.roughness, specifier: "%.2f")")
                             }
-                            Button("✕") {
-                                scene.applyTexture(name: "", type: NormalTexture)
-                                state.notifyComponentChanged()
+                            
+                            HStack {
+                                Text("Metallic:")
+                                Slider(value: Binding(
+                                    get: { Double(mat.material.metallic) },
+                                    set: { newValue in
+                                        var comp = mat
+                                        comp.material.metallic = Float(newValue)
+                                        // Исправлено: записываем в materialTarget, а не в selected
+                                        state.entityManager?.addComponent(component: comp, to: materialTarget)
+                                        state.notifyComponentChanged()
+                                    }
+                                ), in: 0...1)
+                                Text("\(mat.material.metallic, specifier: "%.2f")")
                             }
+                            
+                            Divider().padding(.vertical, 4)
+
+                            // 1. Base Color
+                            textureRow(title: "Base Color", type: BaseColor, currentName: mat.baseColorTextureName, hasTexture: mat.textures.baseColor != nil, scene: scene)
+                            
+                            // 2. Normal Map
+                            textureRow(title: "Normal Map", type: NormalTexture, currentName: mat.normalTextureName, hasTexture: mat.textures.normal != nil, scene: scene)
+                            
+                            // 3. Roughness
+                            textureRow(title: "Roughness Map", type: RoughnessTexture, currentName: mat.roughnessTextureName, hasTexture: mat.textures.roughness != nil, scene: scene)
+                            
+                            // 4. AO
+                            textureRow(title: "AO Map", type: AOTexture, currentName: mat.aoTextureName, hasTexture: mat.textures.ambientOcclusion != nil, scene: scene)
+                            
+                            // 5. Metallic
+                            textureRow(title: "Metallic Map", type: MetallicTexture, currentName: mat.metalicTextreName, hasTexture: mat.textures.metallic != nil, scene: scene)
+                            
+                            // 6. Opacity
+                            textureRow(title: "Opacity Map", type: OpacityTexture, currentName: mat.opacityTextureName, hasTexture: mat.textures.opacity != nil, scene: scene)
                         }
-                        
-                        // 3. Roughness
-                        HStack {
-                            Text("Roughness:")
-                            Spacer()
-                            Button("Choose...") {
-                                if let texPath = state.pickAsset(
-                                    in: state.currentProject?.texturesURL,
-                                    allowedExtensions: ["png", "jpg", "jpeg"],
-                                    title: "Выберите текстуру шероховатости"
-                                ) {
-                                    scene.applyTexture(name: texPath, type: RoughnessTexture)
-                                    state.notifyComponentChanged()
-                                }
-                            }
-                            Button("✕") {
-                                scene.applyTexture(name: "", type: RoughnessTexture)
-                                state.notifyComponentChanged()
-                            }
-                        }
-                        
-                        // 4. AO
-                        HStack {
-                            Text("AO:")
-                            Spacer()
-                            Button("Choose...") {
-                                if let texPath = state.pickAsset(
-                                    in: state.currentProject?.texturesURL,
-                                    allowedExtensions: ["png", "jpg", "jpeg"],
-                                    title: "Выберите текстуру затенения (AO)"
-                                ) {
-                                    scene.applyTexture(name: texPath, type: AOTexture)
-                                    state.notifyComponentChanged()
-                                }
-                            }
-                            Button("✕") {
-                                scene.applyTexture(name: "", type: AOTexture)
-                                state.notifyComponentChanged()
-                            }
-                        }
-                        
-                        // 5. Metallic
-                        HStack {
-                            Text("Metallic:")
-                            Spacer()
-                            Button("Choose...") {
-                                if let texPath = state.pickAsset(
-                                    in: state.currentProject?.texturesURL,
-                                    allowedExtensions: ["png", "jpg", "jpeg"],
-                                    title: "Выберите текстуру металличности"
-                                ) {
-                                    scene.applyTexture(name: texPath, type: MetallicTexture)
-                                    state.notifyComponentChanged()
-                                }
-                            }
-                            Button("✕") {
-                                scene.applyTexture(name: "", type: MetallicTexture)
-                                state.notifyComponentChanged()
-                            }
-                        }
-                        
-                        // 6. Opacity
-                        HStack {
-                            Text("Opacity:")
-                            Spacer()
-                            Button("Choose...") {
-                                if let texPath = state.pickAsset(
-                                    in: state.currentProject?.texturesURL,
-                                    allowedExtensions: ["png", "jpg", "jpeg"],
-                                    title: "Выберите текстуру прозрачности"
-                                ) {
-                                    scene.applyTexture(name: texPath, type: OpacityTexture)
-                                    state.notifyComponentChanged()
-                                }
-                            }
-                            Button("✕") {
-                                scene.applyTexture(name: "", type: OpacityTexture)
-                                state.notifyComponentChanged()
-                            }
-                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+
                     
                 } else {
                     Text("No entity selected")
@@ -244,10 +192,10 @@ struct PropertiesPanel: View {
                         .foregroundStyle(.secondary)
                     
                     Divider().padding(.vertical, 8)
-                        
+                    
                     // В PropertiesPanel, блок Scene Environment:
                     Text("Scene Environment").font(.headline)
-
+                    
                     if let scene = state.editorWorld {
                         VStack(alignment: .leading, spacing: 8) {
                             // 1. Основная текстура неба
@@ -272,10 +220,63 @@ struct PropertiesPanel: View {
                                 }
                             }
                         }
+                        
+                        Divider().padding(.vertical, 4)
+                        Text("Post-Processing").font(.subheadline).bold()
+                        
+                        // 2. Exposure
+                        HStack {
+                            Text("Exposure:")
+                            Slider(value: Binding(
+                                get: { Double(scene.world.exposure) },
+                                set: { scene.world.exposure = Float($0)
+                                    state.notifyComponentChanged()}
+                            ), in: 0.1...3.0)
+                            Text("\(scene.world.exposure, specifier: "%.2f")")
+                        }
+                        
+                        // 3. Contrast
+                        HStack {
+                            Text("Contrast:")
+                            Slider(value: Binding(
+                                get: { Double(scene.world.contrast) },
+                                set: { scene.world.contrast = Float($0) }
+                            ), in: 0.5...2.0)
+                            Text("\(scene.world.contrast, specifier: "%.2f")")
+                        }
+                        
+                        // 4. Saturation
+                        HStack {
+                            Text("Saturation:")
+                            Slider(value: Binding(
+                                get: { Double(scene.world.saturation) },
+                                set: { scene.world.saturation = Float($0) }
+                            ), in: 0.0...5.0)
+                            Text("\(scene.world.saturation, specifier: "%.2f")")
+                        }
+                        // 5. Tint
+                        HStack {
+                            Text("Color Tint:")
+                            ColorPicker("", selection: Binding(
+                                get: {
+                                    Color(.sRGB,
+                                          red: Double(scene.world.colorTint.x),
+                                          green: Double(scene.world.colorTint.y),
+                                          blue: Double(scene.world.colorTint.z))
+                                },
+                                set: { newColor in
+                                    let nsColor = NSColor(newColor).usingColorSpace(.sRGB) ?? .white
+                                    scene.world.colorTint = [
+                                        Float(nsColor.redComponent),
+                                        Float(nsColor.greenComponent),
+                                        Float(nsColor.blueComponent)
+                                    ]
+                                }
+                            ))
+                        }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                     }
-
                 }
                 
                 Spacer() // Прижимает контент к верху
@@ -297,6 +298,42 @@ struct PropertiesPanel: View {
                 FloatInput(label: "Z", entity: entity, state: state,
                            get: { $0.position.z }, set: { $0.position.z = $1 })
             }
+        }
+    }
+    
+    @ViewBuilder
+    private func textureRow(title: String, type: TextureIndices, currentName: String?, hasTexture: Bool, scene: EditorWorld) -> some View {
+        HStack {
+            Text(title + ":").frame(width: 100, alignment: .leading)
+            
+            // ★ ПОКАЗЫВАЕМ ИМЯ ТЕКСТУРЫ
+            if let name = currentName, !name.isEmpty {
+                Text(name).lineLimit(1).foregroundStyle(.blue)
+            } else if hasTexture {
+                // Если текстура есть, но имени нет — значит она вшита в USDZ
+                Text("Embedded (USDZ)").lineLimit(1).foregroundStyle(.secondary)
+            } else {
+                Text("None").foregroundStyle(.gray)
+            }
+            
+            Spacer()
+            
+            Button("Choose...") {
+                if let texPath = state.pickAsset(
+                    in: state.currentProject?.texturesURL,
+                    allowedExtensions: ["png", "jpg", "jpeg"],
+                    title: "Выберите текстуру для \(title)"
+                ) {
+                    scene.applyTexture(name: texPath, type: type)
+                    state.notifyComponentChanged()
+                }
+            }
+            
+            Button("✕") {
+                scene.applyTexture(name: "", type: type)
+                state.notifyComponentChanged()
+            }
+            .disabled(!hasTexture && currentName == nil)
         }
     }
     

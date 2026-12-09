@@ -234,29 +234,6 @@ class EditorWorld {
         }
     }
     
-    /// Возвращает список всех .usdz моделей в бандле
-    func availableModels() -> [String] {
-        guard let modelsDir = project?.modelsURL else { return [] }
-        print("📂 Ищу модели по пути: \(modelsDir.path)")
-        
-        do {
-            let files = try FileManager.default.contentsOfDirectory(
-                at: modelsDir,
-                includingPropertiesForKeys: nil,
-                options: [.skipsHiddenFiles]
-            )
-            let models = files
-                .filter { ["usdz", "usda", "obj"].contains($0.pathExtension.lowercased()) }
-                .map { $0.lastPathComponent }
-                .sorted()
-            print("✅ Найдено моделей: \(models)")
-            return models
-        } catch {
-            print("❌ Ошибка чтения папки: \(error)")
-            return []
-        }
-    }
-
     
     /// Возвращает список имен всех текстур в бандле (без расширения)
     func availableTextures() -> [String] {

@@ -79,7 +79,7 @@ struct ContentView: View {
                 Button("Add Model...") {
                     if let relativePath = editor.pickAsset(
                         in: editor.currentProject?.modelsURL,
-                        allowedExtensions: ["usdz", "usda", "obj"],
+                        allowedExtensions: ["usdz", "usda", "usdc"],
                         title: "Выберите 3D-модель (из папки Models или любую другую для импорта)"
                     ) {
                         editor.editorWorld?.addModel(named: relativePath)

@@ -62,6 +62,11 @@ struct ContentView: View {
                         editor.editorWorld?.addPrimitive(.plane)
                         editor.notifyComponentChanged()
                     }
+                    
+                    Button("Add Terrain") {
+                        editor.editorWorld?.addTerrain()
+                        editor.notifyComponentChanged()
+                    }
                 }
                 
                 HStack {

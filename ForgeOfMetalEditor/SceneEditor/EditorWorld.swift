@@ -209,6 +209,16 @@ class EditorWorld {
         selectedEntity = newEntity
     }
     
+    func addTerrain() {
+        let newEntity = ModelLoader.loadTerrain(manager: world.manager, device: device)
+        
+        // Ставим перед камерой (как ты делаешь для кубов)
+        positionInFrontOfCamera(entity: newEntity)
+        
+        // Выделяем его
+        selectedEntity = newEntity
+    }
+    
     // Добавление USDZ модели
     func addModel(named modelName: String) {
         let newEntity = ModelLoader.loadModel(named: modelName,
@@ -336,7 +346,6 @@ class EditorWorld {
         world.rebuildLightBuffers()
         selectedEntity = entity
     }
-    
     
     func syncSunLightWithTransform(entity: Entity) {
         guard let transform = world.manager.getComponent(for: entity) as TransformComponent?,

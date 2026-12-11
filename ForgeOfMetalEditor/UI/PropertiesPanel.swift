@@ -105,9 +105,9 @@ struct PropertiesPanel: View {
                                 }
                             ))
                         }
-
-                        
                     }
+                    
+                    
                     
                     Divider().padding(.vertical, 8)
                     

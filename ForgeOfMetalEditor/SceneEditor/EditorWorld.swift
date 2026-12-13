@@ -45,7 +45,8 @@ class EditorWorld {
         world.systems = [
             FreeFlyCameraSystem(),
             ShadowCameraSystem(),
-            AnimationSystem()
+            AnimationSystem(),
+            PhysicsSystem()
         ]
         world.rebuildLightBuffers()
     }
@@ -202,7 +203,17 @@ class EditorWorld {
     // Добавление примитива (Куб, Сфера и т.д.)
     func addPrimitive(_ primitive: Primitive) {
         let name = String(describing: primitive)
-        let newEntity = ModelLoader.loadPrimitive(type: primitive, named: name, manager: world.manager, device: device, library: library, textureController: world.textureController)
+        let newEntity = ModelLoader.loadPrimitive(type: primitive,
+                                                  named: name,
+                                                  manager: world.manager,
+                                                  device: device,
+                                                  library: library,
+                                                  textureController: world.textureController)
+        
+        var body = RigidBodyComponent()
+        body.floorY = 0.0
+        body.bounciness = 0.3
+        world.manager.addComponent(component: body, to: newEntity)
         
         // Ставим перед камерой
         positionInFrontOfCamera(entity: newEntity)

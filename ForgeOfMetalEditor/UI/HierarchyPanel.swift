@@ -11,62 +11,104 @@ import EngineCore
 
 struct HierarchyPanel: View {
     var state: EditorState
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Scene Hierarchy")
-                    .font(.headline)
-                Spacer()
-                
-                // ★ КНОПКИ ГРУППИРОВКИ
-                Button(action: { state.editorWorld?.groupSelectedEntities() }) {
-                    Image(systemName: "rectangle.stack.badge.plus")
-                }
-                .help("Group Selected (Cmd+G)")
-                .disabled((state.editorWorld?.selectedEntities.count ?? 0) < 2)
-                
-                Button(action: { state.editorWorld?.ungroupSelectedEntity() }) {
-                    Image(systemName: "rectangle.stack.badge.minus")
-                }
-                .help("Ungroup (Cmd+Shift+G)")
-                .disabled(state.selectedEntity == nil)
-            }
-            
-            List(state.sceneEntities, id: \.self) { entity in
-                HStack(spacing: 8) {
-                    Image(systemName: iconName(for: entity))
-                        .foregroundStyle(iconColor(for: entity))
-                        .frame(width: 16)
-                    
-                    Text(displayName(for: entity))
-                        .lineLimit(1)
-                    
-                    Spacer()
-                }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 6)
-                .background(
-                    RoundedRectangle(cornerRadius: 6)
-                    // ★ ПРОВЕРЯЕМ МАССИВ ВЫДЕЛЕННЫХ, А НЕ ОДИН ОБЪЕКТ
-                        .fill(isSelected(entity) ? Color.accentColor.opacity(0.3) : Color.clear)
-                )
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    // ★ МУЛЬТИВЫДЕЛЕНИЕ ПО CMD
-                    let additive = NSEvent.modifierFlags.contains(.command)
-                    state.editorWorld?.select(entity, additive: additive)
-                }
-            }
-            .listStyle(.plain)
-            .frame(height: 220)
-            .background(Color(nsColor: .controlBackgroundColor))
-            .cornerRadius(8)
+    @State private var searchText = ""
+
+    private var filtered: [Entity] {
+        guard !searchText.isEmpty else { return state.sceneEntities }
+        return state.sceneEntities.filter {
+            displayName(for: $0).localizedCaseInsensitiveContains(searchText)
         }
     }
-    
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            searchBar
+            Divider()
+            list
+        }
+        .background(Color(nsColor: .controlBackgroundColor))
+    }
+
+    private var header: some View {
+        HStack(spacing: 6) {
+            Text("Hierarchy").font(.headline)
+            Spacer()
+
+            Button { state.editorWorld?.groupSelectedEntities() } label: {
+                Image(systemName: "rectangle.stack.badge.plus")
+            }
+            .buttonStyle(.borderless)
+            .help("Group Selected (⌘G)")
+            .disabled((state.editorWorld?.selectedEntities.count ?? 0) < 2)
+
+            Button { state.editorWorld?.ungroupSelectedEntity() } label: {
+                Image(systemName: "rectangle.stack.badge.minus")
+            }
+            .buttonStyle(.borderless)
+            .help("Ungroup (⌘⇧G)")
+            .disabled(state.selectedEntity == nil)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "magnifyingglass")
+                .font(.caption).foregroundStyle(.secondary)
+            TextField("Search…", text: $searchText)
+                .textFieldStyle(.plain)
+                .font(.caption)
+            if !searchText.isEmpty {
+                Button { searchText = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(Color.primary.opacity(0.05))
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .padding(.horizontal, 8)
+        .padding(.bottom, 6)
+    }
+
+    private var list: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 1) {
+                ForEach(filtered, id: \.self) { entityRow($0) }
+            }
+            .padding(4)
+        }
+    }
+
+    private func entityRow(_ entity: Entity) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: iconName(for: entity))
+                .foregroundStyle(iconColor(for: entity))
+                .frame(width: 16)
+            Text(displayName(for: entity)).lineLimit(1)
+            Spacer()
+        }
+        .padding(.vertical, 4)
+        .padding(.horizontal, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 4)
+                .fill(isSelected(entity) ? Color.accentColor.opacity(0.35) : .clear)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture {
+            let additive = NSEvent.modifierFlags.contains(.command)
+            state.editorWorld?.select(entity, additive: additive)
+        }
+    }
+
     private func isSelected(_ entity: Entity) -> Bool {
-        return state.editorWorld?.selectedEntities.contains(entity) ?? false
+        state.editorWorld?.selectedEntities.contains(entity) ?? false
     }
     
     // Определяем имя объекта
@@ -97,8 +139,6 @@ struct HierarchyPanel: View {
         
         return "Entity_\(entity)"
     }
-    
-    
     
     // Подбираем иконку по типу объекта
     private func iconName(for entity: Entity) -> String {

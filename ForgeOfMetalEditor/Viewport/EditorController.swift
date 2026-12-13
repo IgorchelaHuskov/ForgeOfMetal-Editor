@@ -52,7 +52,7 @@ final class EditorController: NSObject, MTKViewDelegate {
         let world = editorWorld.world
         
         if let selected = editorWorld.selectedEntity {
-            editorWorld.syncSunLightWithTransform(entity: selected)
+            editorWorld.syncLightWithTransform(entity: selected)
         }
         
         // 1. Обновляем камеры/системы

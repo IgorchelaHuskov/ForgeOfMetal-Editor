@@ -31,9 +31,11 @@ class EditorWorld {
     
     let world:  World
     let device: MTLDevice
+    let library: MTLLibrary
     
     init(device: MTLDevice, library: MTLLibrary,  project: GameProject? = nil, sceneURL: URL? = nil) {
         self.device             = device
+        self.library            = library
         self.project            = project
         self.currentSceneURL    = sceneURL
         self.world              = World(device: device, library: library)
@@ -200,7 +202,7 @@ class EditorWorld {
     // Добавление примитива (Куб, Сфера и т.д.)
     func addPrimitive(_ primitive: Primitive) {
         let name = String(describing: primitive)
-        let newEntity = ModelLoader.loadPrimitive(type: primitive, named: name, manager: world.manager, device: device, textureController: world.textureController)
+        let newEntity = ModelLoader.loadPrimitive(type: primitive, named: name, manager: world.manager, device: device, library: library, textureController: world.textureController)
         
         // Ставим перед камерой
         positionInFrontOfCamera(entity: newEntity)
@@ -210,7 +212,7 @@ class EditorWorld {
     }
     
     func addTerrain() {
-        let newEntity = ModelLoader.loadTerrain(manager: world.manager, device: device)
+        let newEntity = ModelLoader.loadTerrain(manager: world.manager, device: device, library: library)
         
         // Ставим перед камерой (как ты делаешь для кубов)
         positionInFrontOfCamera(entity: newEntity)
@@ -225,6 +227,7 @@ class EditorWorld {
                                               from: project?.modelsURL, 
                                               manager: world.manager,
                                               device: device,
+                                              library: library,
                                               textureController: world.textureController)
         positionInFrontOfCamera(entity: newEntity)
         selectedEntity = newEntity
@@ -286,7 +289,7 @@ class EditorWorld {
                 // Если передали имя — загружаем
                 material.setTexture(name: name, type: type, device: device, textureController: world.textureController)
             }
-            
+            material.initializeMaterials(library: library, device: device)
             world.manager.addComponent(component: material, to: entity)
         }
     }
@@ -334,33 +337,54 @@ class EditorWorld {
         let entity = world.manager.createEntity()
         var light = Light()
         light.type = Point
-        light.position = [0, 2, 0] // Светит с высоты 2 метра
-        light.color = [1.0, 0.8, 0.5] // Теплый свет
+        light.color = [1.0, 0.8, 0.5]
         light.intensity = 5.0
-        light.attenuation = [1.0, 0.09, 0.032] // Стандартное затухание
+
+        light.attenuation = [1.0, 0.09, 0.032]
         light.specularColor = [1.0, 1.0, 1.0]
-        
+        light.radius = 7.0
+
+        guard let camTransform = world.manager.getComponent(for: world.activeCameraID) as TransformComponent? else { return }
+        let forward  = camTransform.rotationQuat.act([0, 0, 1])
+        let spawnPos = camTransform.position + forward * 5.0
+        light.position = spawnPos
+
         world.manager.addComponent(component: LightComponent(light: light, castsShadows: false), to: entity)
-        world.manager.addComponent(component: TransformComponent(position: light.position), to: entity)
+        world.manager.addComponent(component: TransformComponent(position: spawnPos), to: entity)
+        
+        // ★ ФИКС: Если икосаэдр не загружен — загружаем его сейчас
+        if world.manager.getComponent(for: world.icosahedron) as MeshComponent? == nil {
+            world.icosahedron = ModelLoader.loadPrimitive(
+                type: .sphere,
+                named: "icosahedron",
+                manager: world.manager,
+                device: device,
+                library: library,
+                textureController: world.textureController
+            )
+        }
         
         world.rebuildLightBuffers()
         selectedEntity = entity
     }
     
-    func syncSunLightWithTransform(entity: Entity) {
+    
+    func syncLightWithTransform(entity: Entity) {
         guard let transform = world.manager.getComponent(for: entity) as TransformComponent?,
-              var lightComp = world.manager.getComponent(for: entity) as LightComponent?,
-              lightComp.light.type == Sun else { return }
-        
-        // Превращаем поворот Transform в вектор направления солнца
-        let newDirection = normalize(simd_act(transform.rotationQuat, SIMD3<Float>(0, 1, 0)))
-        
-        // Обновляем буферы только если угол реально изменился
-        if simd_distance_squared(lightComp.light.position, newDirection) > 0.00001 {
-            lightComp.light.position = newDirection
-            world.manager.addComponent(component: lightComp, to: entity)
-            world.rebuildLightBuffers()
+              var lightComp   = world.manager.getComponent(for: entity) as LightComponent? else { return }
+
+        switch lightComp.light.type {
+        case Sun:
+            let dir = normalize(simd_act(transform.rotationQuat, SIMD3<Float>(0, 1, 0)))
+            guard simd_distance_squared(lightComp.light.position, dir) > 1e-5 else { return }
+            lightComp.light.position = dir
+        case Point:
+            guard simd_distance_squared(lightComp.light.position, transform.position) > 1e-5 else { return }
+            lightComp.light.position = transform.position
+        default: return
         }
+        world.manager.addComponent(component: lightComp, to: entity)
+        world.rebuildLightBuffers()
     }
 }
 

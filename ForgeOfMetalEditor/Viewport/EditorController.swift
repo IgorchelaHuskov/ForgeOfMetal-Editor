@@ -21,10 +21,9 @@ final class EditorController: NSObject, MTKViewDelegate {
         
         // 1. Renderer сам создает MTLDevice и MTLLibrary
         self.renderer = Renderer(metalView: metalView)
-        let device = metalView.device!
         let sceneURL = Bundle.main.url(forResource: "scene", withExtension: "json")
         // 2. Создаем EditorWorld (он внутри себя создает чистый World и загружает сцену)
-        self.editorWorld = EditorWorld(device: device, library: Renderer.library, sceneURL: sceneURL)
+        self.editorWorld = EditorWorld(device: Renderer.device, library: Renderer.library, sceneURL: sceneURL)
         self.state.editorWorld = self.editorWorld
         
         super.init()
@@ -35,7 +34,10 @@ final class EditorController: NSObject, MTKViewDelegate {
         }
         
         // Подключаем оверлей гизмо (если у Renderer открыт library/device)
-        renderer.tiledRenderPass.overlays.append(GizmoOverlay(library: Renderer.library, device: device, editorWorld: editorWorld))
+        renderer.tiledRenderPass.overlays.append(GizmoOverlay(library: Renderer.library, device: Renderer.device, editorWorld: editorWorld))
+        if let colliderOverlay = try? ColliderOverlay(device: Renderer.device, library: Renderer.library) {
+            renderer.tiledRenderPass.overlays.append(colliderOverlay)
+        }
     }
     
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {

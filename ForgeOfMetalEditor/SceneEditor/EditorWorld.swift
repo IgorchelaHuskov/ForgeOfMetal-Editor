@@ -43,10 +43,10 @@ class EditorWorld {
         if let url = sceneURL { loadScene(from: url) }
         
         world.systems = [
+            PhysicsSystem(),
             FreeFlyCameraSystem(),
             ShadowCameraSystem(),
-            AnimationSystem(),
-            PhysicsSystem()
+            AnimationSystem()
         ]
         world.rebuildLightBuffers()
     }
@@ -210,11 +210,6 @@ class EditorWorld {
                                                   library: library,
                                                   textureController: world.textureController)
         
-        var body = RigidBodyComponent()
-        body.floorY = 0.0
-        body.bounciness = 0.3
-        world.manager.addComponent(component: body, to: newEntity)
-        
         // Ставим перед камерой
         positionInFrontOfCamera(entity: newEntity)
         
@@ -377,6 +372,26 @@ class EditorWorld {
         
         world.rebuildLightBuffers()
         selectedEntity = entity
+    }
+    
+    func addTriggerZone() {
+        let trigger = world.manager.createEntity()
+        var transform = TransformComponent()
+        if let camTransform = world.manager.getComponent(for: world.activeCameraID) as TransformComponent? {
+            let forward = camTransform.rotationQuat.act([0, 0, 1])
+            transform.position = camTransform.position + forward * 5.0
+        }
+        world.manager.addComponent(component: transform, to: trigger)
+        
+        var collider = ColliderComponent(shape: .box(halfExtents: [1, 1, 1]))
+        collider.isTrigger = true
+        world.manager.addComponent(component: collider, to: trigger)
+        world.manager.addComponent(component: NameComponent("Trigger"), to: trigger)
+        
+        var tags = TagComponent()
+        tags.tags.insert("trigger")
+        world.manager.addComponent(component: tags, to: trigger)
+        selectedEntity = trigger
     }
     
     

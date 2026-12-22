@@ -34,17 +34,20 @@ struct InspectorPanel: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if let scene = state.editorWorld,
                        let selected = scene.selectedEntity {
-
+                        
                         NameSection(entity: selected, state: state)
+                        TagSection(entity: selected, state: state) 
                         TransformSection(entity: selected, state: state)
-
-                        if let light = state.entityManager?
-                            .getComponent(for: selected) as LightComponent? {
-                            LightSection(entity: selected, state: state, lightComp: light)
-                        }
-
                         MaterialSection(entity: selected, state: state)
-
+                        PhysicsSection(entity: selected, state: state)      // Collider — форма
+                        RigidBodySection(entity: selected, state: state)    // RigidBody — динамика
+                        
+                        if (state.entityManager?
+                            .getComponent(for: selected) as LightComponent?) != nil {
+                            LightSection(entity: selected, state: state)
+                        }
+                        
+                        
                     } else {
                         ContentUnavailableView(
                             "No Selection",
@@ -52,10 +55,10 @@ struct InspectorPanel: View {
                             description: Text("Select an entity to edit its properties.")
                         )
                         .padding(.top, 40)
-
+                        
                         SceneEnvironmentSection(state: state)
                     }
-
+                    
                     Spacer(minLength: 40)
                 }
             }

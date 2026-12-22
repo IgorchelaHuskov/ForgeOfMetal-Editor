@@ -14,7 +14,7 @@ import Engine
 struct CollapsibleSection<Content: View>: View {
     let title: String
     let icon: String
-    @ViewBuilder let content: () -> Content
+    let content: () -> Content
     @State private var expanded: Bool = true
 
     init(_ title: String, icon: String, @ViewBuilder content: @escaping () -> Content) {
@@ -65,30 +65,37 @@ struct FloatField: View {
     var minimum: Float? = nil
 
     @State private var text: String = ""
-    @FocusState private var focused: Bool
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         TextField("", text: $text)
             .textFieldStyle(.roundedBorder)
             .controlSize(.small)
-            .focused($focused)
-            .onAppear { syncFromValue() }
-            .onSubmit { commit() }
-            .onChange(of: focused) { _, f in if !f { commit() } }
-            .onChange(of: value) { _, _ in if !focused { syncFromValue() } }
+            .focused($isFocused)
+            .onAppear { syncTextFromValue() }
+            .onSubmit { commitText() }
+            .onChange(of: isFocused) { _, nowFocused in
+                if !nowFocused { commitText() }
+            }
+            .onChange(of: value) { _, _ in
+                if !isFocused { syncTextFromValue() }
+            }
     }
 
-    private func syncFromValue() {
+    private func syncTextFromValue() {
         text = (value == value.rounded())
             ? String(Int(value))
             : String(format: format, value)
     }
 
-    private func commit() {
-        if let v = Float(text) {
-            value = minimum.map { max($0, v) } ?? v
+    private func commitText() {
+        guard let parsedValue = Float(text) else {
+            syncTextFromValue()
+            return
         }
-        syncFromValue()
+        value = minimum.map { lowerBound in max(lowerBound, parsedValue) } ?? parsedValue
+        // НЕ вызываем syncTextFromValue() при успехе:
+        // текст остаётся тем, что ввёл пользователь — видимое подтверждение, что применилось.
     }
 }
 
@@ -107,19 +114,21 @@ struct Vector3Field: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 80, alignment: .leading)
             }
-            axis("X", $value.x, .red)
-            axis("Y", $value.y, .green)
-            axis("Z", $value.z, .blue)
+            axis(axisLabel: "X", componentBinding: $value.x, tint: .red)
+            axis(axisLabel: "Y", componentBinding: $value.y, tint: .green)
+            axis(axisLabel: "Z", componentBinding: $value.z, tint: .blue)
         }
     }
 
-    private func axis(_ name: String, _ binding: Binding<Float>, _ tint: Color) -> some View {
+    private func axis(axisLabel: String,
+                      componentBinding: Binding<Float>,
+                      tint: Color) -> some View {
         HStack(spacing: 2) {
-            Text(name)
+            Text(axisLabel)
                 .font(.caption2.bold())
                 .foregroundStyle(tint)
                 .frame(width: 10)
-            FloatField(value: binding, minimum: minimum)
+            FloatField(value: componentBinding, minimum: minimum)
         }
     }
 }
@@ -161,8 +170,8 @@ struct TextureRow: View {
                 .frame(width: 90, alignment: .leading)
 
             Group {
-                if let name = currentName, !name.isEmpty {
-                    Text(name).foregroundStyle(.blue)
+                if let textureName = currentName, !textureName.isEmpty {
+                    Text(textureName).foregroundStyle(.blue)
                 } else if hasTexture {
                     Text("Embedded (USDZ)").foregroundStyle(.secondary)
                 } else {

@@ -19,12 +19,13 @@ struct NameSection: View {
         CollapsibleSection("Name", icon: "tag") {
             TextField("Entity Name", text: Binding(
                 get: {
-                    (state.entityManager?.getComponent(for: entity) as NameComponent?)?
-                        .name ?? "Entity_\(entity)"
+                    let nameComponent = state.entityManager?
+                        .getComponent(for: entity) as NameComponent?
+                    return nameComponent?.name ?? "Entity_\(entity)"
                 },
-                set: { name in
+                set: { newName in
                     state.entityManager?.addComponent(
-                        component: NameComponent(name), to: entity)
+                        component: NameComponent(newName), to: entity)
                     state.notifyComponentChanged()
                 }
             ))
@@ -41,40 +42,54 @@ struct TransformSection: View {
 
     var body: some View {
         if let manager = state.entityManager,
-           let t = manager.getComponent(for: entity) as TransformComponent? {
+           (manager.getComponent(for: entity) as TransformComponent?) != nil {
 
             CollapsibleSection("Transform", icon: "move.3d") {
                 VStack(alignment: .leading, spacing: 8) {
                     Vector3Field(label: "Position", value: Binding(
-                        get: { t.position },
-                        set: { new in
-                            var tt = t; tt.position = new
-                            manager.addComponent(component: tt, to: entity)
+                        get: { transform()?.position ?? .zero },
+                        set: { newPosition in
+                            guard var updatedTransform = transform() else { return }
+                            updatedTransform.position = newPosition
+                            manager.addComponent(component: updatedTransform, to: entity)
+                            state.notifyComponentChanged()
                         }
                     ))
+
                     Vector3Field(label: "Rotation", value: Binding(
-                        get: { eulerYXZ(from: t.rotationQuat) },
-                        set: { new in
-                            var tt = t; tt.rotationQuat = quatFromEulerYXZ(new)
-                            manager.addComponent(component: tt, to: entity)
+                        get: {
+                            guard let transform = transform() else { return .zero }
+                            return eulerYXZ(from: transform.rotationQuat)
+                        },
+                        set: { newRotation in
+                            guard var updatedTransform = transform() else { return }
+                            updatedTransform.rotationQuat = quatFromEulerYXZ(newRotation)
+                            manager.addComponent(component: updatedTransform, to: entity)
+                            state.notifyComponentChanged()
                         }
                     ))
+
                     Vector3Field(label: "Scale", value: Binding(
-                        get: { t.scaleVec },
-                        set: { new in
-                            var tt = t
-                            tt.scaleVec = SIMD3(
-                                max(0.001, new.x),
-                                max(0.001, new.y),
-                                max(0.001, new.z)
+                        get: { transform()?.scaleVec ?? .one },
+                        set: { newScale in
+                            guard var updatedTransform = transform() else { return }
+                            updatedTransform.scaleVec = SIMD3(
+                                max(0.001, newScale.x),
+                                max(0.001, newScale.y),
+                                max(0.001, newScale.z)
                             )
-                            manager.addComponent(component: tt, to: entity)
+                            manager.addComponent(component: updatedTransform, to: entity)
+                            state.notifyComponentChanged()
                         }
                     ))
                 }
-                .id(entity)   // ← сбрасываем поля при смене сущности
+                .id(entity)   // сбрасываем поля при смене сущности
             }
         }
+    }
+
+    private func transform() -> TransformComponent? {
+        state.entityManager?.getComponent(for: entity) as TransformComponent?
     }
 }
 
@@ -83,65 +98,74 @@ struct TransformSection: View {
 struct LightSection: View {
     let entity: Entity
     let state: EditorState
-    let lightComp: LightComponent
 
     var body: some View {
-        CollapsibleSection("Light", icon: "lightbulb") {
-            SliderRow(
-                label: "Intensity",
-                value: Binding(
-                    get: { Double(lightComp.light.intensity) },
-                    set: { v in
-                        var c = lightComp; c.light.intensity = Float(v)
-                        state.entityManager?.addComponent(component: c, to: entity)
-                        state.notifyComponentChanged()
-                    }
-                ),
-                range: 0...10
-            )
+        if let lightComponent = light() {
+            CollapsibleSection("Light", icon: "lightbulb") {
+                SliderRow(
+                    label: "Intensity",
+                    value: Binding(
+                        get: { Double(light()?.light.intensity ?? 0) },
+                        set: { newIntensity in
+                            guard var updatedLight = light() else { return }
+                            updatedLight.light.intensity = Float(newIntensity)
+                            state.entityManager?.addComponent(component: updatedLight, to: entity)
+                            state.notifyComponentChanged()
+                        }
+                    ),
+                    range: 0...10
+                )
 
-            HStack(spacing: 8) {
-                Text("Color")
+                HStack(spacing: 8) {
+                    Text("Color")
+                        .font(.caption)
+                        .frame(width: 90, alignment: .leading)
+
+                    ColorPicker("", selection: Binding(
+                        get: {
+                            let color = light()?.light.color ?? SIMD3<Float>(1, 1, 1)
+                            return Color(.sRGB,
+                                         red: Double(color.x),
+                                         green: Double(color.y),
+                                         blue: Double(color.z))
+                        },
+                        set: { newColor in
+                            guard var updatedLight = light() else { return }
+                            let nsColor = NSColor(newColor).usingColorSpace(.sRGB) ?? .white
+                            updatedLight.light.color = [
+                                Float(nsColor.redComponent),
+                                Float(nsColor.greenComponent),
+                                Float(nsColor.blueComponent)
+                            ]
+                            state.entityManager?.addComponent(component: updatedLight, to: entity)
+                            state.notifyComponentChanged()
+                        }
+                    ))
+                    .labelsHidden()
+                    Spacer()
+                }
+
+                if lightComponent.light.type == Sun {
+                    Toggle("Casts Shadows", isOn: Binding(
+                        get: { light()?.castsShadows ?? false },
+                        set: { castsShadows in
+                            guard var updatedLight = light() else { return }
+                            updatedLight.castsShadows = castsShadows
+                            state.entityManager?.addComponent(component: updatedLight, to: entity)
+                            state.editorWorld?.world.setCastsShadows(castsShadows, for: entity)
+                            state.notifyComponentChanged()
+                        }
+                    ))
                     .font(.caption)
-                    .frame(width: 90, alignment: .leading)
-                ColorPicker("", selection: Binding(
-                    get: {
-                        Color(.sRGB,
-                              red: Double(lightComp.light.color.x),
-                              green: Double(lightComp.light.color.y),
-                              blue: Double(lightComp.light.color.z))
-                    },
-                    set: { newColor in
-                        let ns = NSColor(newColor).usingColorSpace(.sRGB) ?? .white
-                        var c = lightComp
-                        c.light.color = [
-                            Float(ns.redComponent),
-                            Float(ns.greenComponent),
-                            Float(ns.blueComponent)
-                        ]
-                        state.entityManager?.addComponent(component: c, to: entity)
-                        state.notifyComponentChanged()
-                    }
-                ))
-                .labelsHidden()
-                Spacer()
-            }
+                }
 
-            if lightComp.light.type == Sun {
-                Toggle("Casts Shadows", isOn: Binding(
-                    get: { lightComp.castsShadows },
-                    set: { v in
-                        var c = lightComp; c.castsShadows = v
-                        state.entityManager?.addComponent(component: c, to: entity)
-                        state.editorWorld?.world.setCastsShadows(v, for: entity)
-                        state.notifyComponentChanged()
-                    }
-                ))
-                .font(.caption)
+                // ▼ Здесь потом добавляйте новые настройки света (тени, radius, и т.д.)
             }
-
-            // ▼ Здесь потом добавляйте новые настройки света (тени, radius, и т.д.)
         }
+    }
+
+    private func light() -> LightComponent? {
+        state.entityManager?.getComponent(for: entity) as LightComponent?
     }
 }
 
@@ -150,78 +174,109 @@ struct LightSection: View {
 struct MaterialSection: View {
     let entity: Entity
     let state: EditorState
-
+    
     var body: some View {
-        if let (target, mat) = findMaterial() {
+        if let materialTarget = findMaterialTarget() {
             CollapsibleSection("Material", icon: "circle.hexagongrid") {
                 SliderRow(
                     label: "Roughness",
                     value: Binding(
-                        get: { Double(mat.material.roughness) },
-                        set: { v in
-                            var c = mat; c.material.roughness = Float(v)
-                            state.entityManager?.addComponent(component: c, to: target)
+                        get: { Double(material(for: materialTarget)?.material.roughness ?? 0) },
+                        set: { newRoughness in
+                            guard var updatedMaterial = material(for: materialTarget) else { return }
+                            updatedMaterial.material.roughness = Float(newRoughness)
+                            state.entityManager?.addComponent(component: updatedMaterial, to: materialTarget)
                             state.notifyComponentChanged()
                         }
                     ),
                     range: 0...1
                 )
+                
                 SliderRow(
                     label: "Metallic",
                     value: Binding(
-                        get: { Double(mat.material.metallic) },
-                        set: { v in
-                            var c = mat; c.material.metallic = Float(v)
-                            state.entityManager?.addComponent(component: c, to: target)
+                        get: { Double(material(for: materialTarget)?.material.metallic ?? 0) },
+                        set: { newMetallic in
+                            guard var updatedMaterial = material(for: materialTarget) else { return }
+                            updatedMaterial.material.metallic = Float(newMetallic)
+                            state.entityManager?.addComponent(component: updatedMaterial, to: materialTarget)
                             state.notifyComponentChanged()
                         }
                     ),
                     range: 0...1
                 )
-
+                
                 Divider().padding(.vertical, 2)
-
-                texture("Base Color", BaseColor,
-                        mat.baseColorTextureName, mat.textures.baseColor != nil, target)
-                texture("Normal", NormalTexture,
-                        mat.normalTextureName, mat.textures.normal != nil, target)
-                texture("Roughness", RoughnessTexture,
-                        mat.roughnessTextureName, mat.textures.roughness != nil, target)
-                texture("AO", AOTexture,
-                        mat.aoTextureName, mat.textures.ambientOcclusion != nil, target)
-                texture("Metallic", MetallicTexture,
-                        mat.metalicTextreName, mat.textures.metallic != nil, target)
-                texture("Opacity", OpacityTexture,
-                        mat.opacityTextureName, mat.textures.opacity != nil, target)
+                
+                textureRow("Base Color", BaseColor,
+                           name: material(for: materialTarget)?.baseColorTextureName,
+                           hasTexture: material(for: materialTarget)?.textures.baseColor != nil,
+                           target: materialTarget)
+                
+                textureRow("Normal", NormalTexture,
+                           name: material(for: materialTarget)?.normalTextureName,
+                           hasTexture: material(for: materialTarget)?.textures.normal != nil,
+                           target: materialTarget)
+                
+                textureRow("Roughness", RoughnessTexture,
+                           name: material(for: materialTarget)?.roughnessTextureName,
+                           hasTexture: material(for: materialTarget)?.textures.roughness != nil,
+                           target: materialTarget)
+                
+                textureRow("AO", AOTexture,
+                           name: material(for: materialTarget)?.aoTextureName,
+                           hasTexture: material(for: materialTarget)?.textures.ambientOcclusion != nil,
+                           target: materialTarget)
+                
+                textureRow("Metallic", MetallicTexture,
+                           name: material(for: materialTarget)?.metalicTextreName,
+                           hasTexture: material(for: materialTarget)?.textures.metallic != nil,
+                           target: materialTarget)
+                
+                textureRow("Opacity", OpacityTexture,
+                           name: material(for: materialTarget)?.opacityTextureName,
+                           hasTexture: material(for: materialTarget)?.textures.opacity != nil,
+                           target: materialTarget)
+                
+                tilingSection(entity: materialTarget)
             }
         }
     }
-
-    private func findMaterial() -> (Entity, MaterialComponent)? {
-        if let m = state.entityManager?.getComponent(for: entity) as MaterialComponent? {
-            return (entity, m)
+    
+    /// Материал может быть на самой сущности или на её первом ребёнке (USDZ-иерархия).
+    /// Возвращает сущность, на которой реально лежит MaterialComponent.
+    private func findMaterialTarget() -> Entity? {
+        if (state.entityManager?.getComponent(for: entity) as MaterialComponent?) != nil {
+            return entity
         }
         for child in state.entityManager?.children(of: entity) ?? [] {
-            if let m = state.entityManager?.getComponent(for: child) as MaterialComponent? {
-                return (child, m)
+            if (state.entityManager?.getComponent(for: child) as MaterialComponent?) != nil {
+                return child
             }
         }
         return nil
     }
-
-    private func texture(_ title: String, _ type: TextureIndices,
-                         _ name: String?, _ has: Bool, _ target: Entity) -> some View {
+    
+    private func material(for target: Entity) -> MaterialComponent? {
+        state.entityManager?.getComponent(for: target) as MaterialComponent?
+    }
+    
+    private func textureRow(_ title: String,
+                            _ type: TextureIndices,
+                            name: String?,
+                            hasTexture: Bool,
+                            target: Entity) -> some View {
         TextureRow(
             title: title,
             currentName: name,
-            hasTexture: has,
+            hasTexture: hasTexture,
             onChoose: {
-                if let path = state.pickAsset(
+                if let texturePath = state.pickAsset(
                     in: state.currentProject?.texturesURL,
                     allowedExtensions: ["png", "jpg", "jpeg"],
                     title: "Выберите текстуру для \(title)"
                 ) {
-                    state.editorWorld?.applyTexture(name: path, type: type)
+                    state.editorWorld?.applyTexture(name: texturePath, type: type)
                     state.notifyComponentChanged()
                 }
             },
@@ -230,6 +285,29 @@ struct MaterialSection: View {
                 state.notifyComponentChanged()
             }
         )
+    }
+    
+    private func tilingSection(entity: Entity) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Texture Tiling").font(.caption).bold()
+            HStack(spacing: 6) {
+                TextField("", value: Binding(
+                    get: {
+                        let material = state.entityManager?.getComponent(for: entity) as MaterialComponent?
+                        return Int(material?.tiling ?? 1)
+                    },
+                    set: { newValue in
+                        if var material = state.entityManager?.getComponent(for: entity) as MaterialComponent? {
+                            material.tiling = UInt32(max(1, newValue))
+                            state.entityManager?.addComponent(component: material, to: entity)
+                        }
+                    }
+                ), format: .number)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 60)
+            }
+        }
+        
     }
 }
 
@@ -246,19 +324,20 @@ struct SceneEnvironmentSection: View {
                     Text("Skybox HDR")
                         .font(.caption)
                         .frame(width: 90, alignment: .leading)
+
                     Button(scene.world.skyboxTextureName ?? "Choose…") {
-                        if let path = state.pickAsset(
+                        if let hdrPath = state.pickAsset(
                             in: state.currentProject?.texturesURL,
                             allowedExtensions: ["hdr", "exr", "ktx", "png"],
                             title: "Выберите HDR панораму"
                         ) {
-                            scene.world.setSkybox(skyTextureName: path, diffuseTextureName: "")
+                            scene.world.setSkybox(skyTextureName: hdrPath, diffuseTextureName: "")
                             state.notifyComponentChanged()
                         }
                     }
                     .controlSize(.small)
 
-                    if let name = scene.world.skyboxTextureName, !name.isEmpty {
+                    if let currentSkybox = scene.world.skyboxTextureName, !currentSkybox.isEmpty {
                         Button {
                             scene.world.setSkybox(skyTextureName: "", diffuseTextureName: "")
                             state.notifyComponentChanged()
@@ -275,21 +354,30 @@ struct SceneEnvironmentSection: View {
                 SliderRow(label: "Exposure",
                     value: Binding(
                         get: { Double(scene.world.exposure) },
-                        set: { scene.world.exposure = Float($0); state.notifyComponentChanged() }
+                        set: { newExposure in
+                            scene.world.exposure = Float(newExposure)
+                            state.notifyComponentChanged()
+                        }
                     ),
                     range: 0.1...3.0)
 
                 SliderRow(label: "Contrast",
                     value: Binding(
                         get: { Double(scene.world.contrast) },
-                        set: { scene.world.contrast = Float($0); state.notifyComponentChanged() }
+                        set: { newContrast in
+                            scene.world.contrast = Float(newContrast)
+                            state.notifyComponentChanged()
+                        }
                     ),
                     range: 0.5...2.0)
 
                 SliderRow(label: "Saturation",
                     value: Binding(
                         get: { Double(scene.world.saturation) },
-                        set: { scene.world.saturation = Float($0); state.notifyComponentChanged() }
+                        set: { newSaturation in
+                            scene.world.saturation = Float(newSaturation)
+                            state.notifyComponentChanged()
+                        }
                     ),
                     range: 0.0...5.0)
 
@@ -297,19 +385,21 @@ struct SceneEnvironmentSection: View {
                     Text("Color Tint")
                         .font(.caption)
                         .frame(width: 90, alignment: .leading)
+
                     ColorPicker("", selection: Binding(
                         get: {
-                            Color(.sRGB,
-                                  red: Double(scene.world.colorTint.x),
-                                  green: Double(scene.world.colorTint.y),
-                                  blue: Double(scene.world.colorTint.z))
+                            let tint = scene.world.colorTint
+                            return Color(.sRGB,
+                                         red: Double(tint.x),
+                                         green: Double(tint.y),
+                                         blue: Double(tint.z))
                         },
-                        set: { newColor in
-                            let ns = NSColor(newColor).usingColorSpace(.sRGB) ?? .white
+                        set: { newTint in
+                            let nsColor = NSColor(newTint).usingColorSpace(.sRGB) ?? .white
                             scene.world.colorTint = [
-                                Float(ns.redComponent),
-                                Float(ns.greenComponent),
-                                Float(ns.blueComponent)
+                                Float(nsColor.redComponent),
+                                Float(nsColor.greenComponent),
+                                Float(nsColor.blueComponent)
                             ]
                             state.notifyComponentChanged()
                         }

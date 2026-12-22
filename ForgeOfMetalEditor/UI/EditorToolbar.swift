@@ -70,53 +70,62 @@ struct EditorToolbar: View {
 
 struct AddEntityToolbar: View {
     let editor: EditorState
-
+    
     var body: some View {
         HStack(spacing: 8) {
             Menu {
                 Button { add { editor.editorWorld?.addPrimitive(.cube) } }
-                    label: { Label("Cube", systemImage: "cube") }
+                label: { Label("Cube", systemImage: "cube") }
                 Button { add { editor.editorWorld?.addPrimitive(.sphere) } }
-                    label: { Label("Sphere", systemImage: "circle") }
+                label: { Label("Sphere", systemImage: "circle") }
                 Button { add { editor.editorWorld?.addPrimitive(.plane) } }
-                    label: { Label("Plane", systemImage: "rectangle") }
+                label: { Label("Plane", systemImage: "rectangle") }
                 Divider()
                 Button { add { editor.editorWorld?.addTerrain() } }
-                    label: { Label("Terrain", systemImage: "mountain.2") }
+                label: { Label("Terrain", systemImage: "mountain.2") }
             } label: {
                 Label("Add Mesh", systemImage: "cube")
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-
+            
             Menu {
                 Button { add { editor.editorWorld?.addSunLight() } }
-                    label: { Label("Sun", systemImage: "sun.max") }
+                label: { Label("Sun", systemImage: "sun.max") }
                 Button { add { editor.editorWorld?.addPointLight() } }
-                    label: { Label("Point Light", systemImage: "lightbulb") }
+                label: { Label("Point Light", systemImage: "lightbulb") }
             } label: {
                 Label("Add Light", systemImage: "lightbulb")
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-
+            
+            Menu {
+                Button { add { editor.editorWorld?.addTriggerZone() } }
+                label: { Label("Trigger", systemImage: "sun.max") }
+            } label: {
+                Label("Add Trigger", systemImage: "sensor.tag.radiowaves.forward")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            
             Button(action: addModel) {
                 Label("Add Model…", systemImage: "cube.transparent")
             }
             .disabled(editor.currentProject == nil)
-
+            
             Spacer()
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(.ultraThinMaterial)
     }
-
+    
     private func add(_ action: () -> Void) {
         action()
         editor.notifyComponentChanged()
     }
-
+    
     private func addModel() {
         if let path = editor.pickAsset(
             in: editor.currentProject?.modelsURL,

@@ -41,6 +41,8 @@ struct InspectorPanel: View {
                         MaterialSection(entity: selected, state: state)
                         PhysicsSection(entity: selected, state: state)      // Collider — форма
                         RigidBodySection(entity: selected, state: state)    // RigidBody — динамика
+                        PatrolPointSection(entity: selected, state: state)
+                        NPCIdentitySection(entity: selected, state: state)
                         
                         if (state.entityManager?
                             .getComponent(for: selected) as LightComponent?) != nil {

@@ -43,6 +43,7 @@ class EditorWorld {
         if let url = sceneURL { loadScene(from: url) }
         
         world.systems = [
+            NPCMoverSystem(),
             PhysicsSystem(),
             FreeFlyCameraSystem(),
             ShadowCameraSystem(),
@@ -198,6 +199,14 @@ class EditorWorld {
         }
         
         print("🔴 Deleted entity \(selected)")
+    }
+    
+    func addPatrolPoint() {
+        let entity = world.manager.createEntity()
+        world.manager.addComponent(component: TransformComponent(position: [0, 0, 0]), to: entity)
+        world.manager.addComponent(component: NameComponent("Patrol Point"), to: entity)
+        world.manager.addComponent(component: PatrolPointComponent(order: 0, routeID: "default"), to: entity)
+        select(entity)
     }
     
     // Добавление примитива (Куб, Сфера и т.д.)

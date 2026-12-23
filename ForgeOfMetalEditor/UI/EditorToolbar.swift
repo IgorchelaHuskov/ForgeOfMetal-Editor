@@ -109,6 +109,13 @@ struct AddEntityToolbar: View {
             .menuStyle(.borderlessButton)
             .fixedSize()
             
+            Button {
+                add { editor.editorWorld?.addPatrolPoint() }
+            } label: {
+                Label("Patrol Point", systemImage: "mappin.and.ellipse")
+            }
+            .controlSize(.small)
+            
             Button(action: addModel) {
                 Label("Add Model…", systemImage: "cube.transparent")
             }

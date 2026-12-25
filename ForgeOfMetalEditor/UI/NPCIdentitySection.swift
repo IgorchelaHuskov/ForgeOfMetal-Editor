@@ -18,6 +18,7 @@ struct NPCIdentitySection: View {
             if npc() != nil {
                 routeIDField
                 speedSlider
+                chaseSpeedSlider
                 waitTimeSlider
                 runAnimationField
                 idleAnimationField
@@ -76,6 +77,22 @@ struct NPCIdentitySection: View {
                 set: { newValue in
                     guard var updated = npc() else { return }
                     updated.speed = Float(newValue)
+                    state.entityManager?.addComponent(component: updated, to: entity)
+                    state.notifyComponentChanged()
+                }
+            ),
+            range: 0.5...8.0
+        )
+    }
+    
+    private var chaseSpeedSlider: some View {
+        SliderRow(
+            label: "Pursuit Speed",
+            value: Binding(
+                get: { Double(npc()?.chaseSpeed ?? 2.0) },
+                set: { newValue in
+                    guard var updated = npc() else { return }
+                    updated.chaseSpeed = Float(newValue)
                     state.entityManager?.addComponent(component: updated, to: entity)
                     state.notifyComponentChanged()
                 }

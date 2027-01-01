@@ -71,12 +71,5 @@ struct FreeFlyCameraSystem: System {
         }
     }
     
-    func update(manager: EntityManager, scene: World, size: CGSize) {
-        guard size.width > 0, size.height > 0 else { return }
-        // Обновляем aspect ratio у стандартного CameraComponent (его читает Renderer)
-        for (entity, var cameraComponent) in manager.query(CameraComponent.self) {
-            cameraComponent.aspect = Float(size.width / size.height)
-            manager.addComponent(component: cameraComponent, to: entity)
-        }
-    }
+    func update(manager: EntityManager, scene: World, size: CGSize) {}
 }

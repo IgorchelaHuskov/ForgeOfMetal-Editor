@@ -22,6 +22,7 @@ struct NPCIdentitySection: View {
                 waitTimeSlider
                 runAnimationField
                 idleAnimationField
+                attackAnimationsField
 
                 Button(role: .destructive) {
                     state.entityManager?.removeComponent(NPCIdentityComponent.self, from: entity)
@@ -159,10 +160,67 @@ struct NPCIdentitySection: View {
             .controlSize(.small)
         }
     }
+    
+    private var attackAnimationsField: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Attack Anims")
+                    .font(.caption)
+                    .frame(width: 90, alignment: .leading)
+                Spacer()
+                Button {
+                    guard var updated = npc() else { return }
+                    updated.attackAnimationFiles.append("Attack.usdz")
+                    state.entityManager?.addComponent(component: updated, to: entity)
+                    state.notifyComponentChanged()
+                } label: {
+                    Image(systemName: "plus.circle")
+                }
+                .buttonStyle(.borderless)
+            }
+
+            // id: \.element → строки не «прыгают» при удалении (если имена уникальны)
+            ForEach(Array((npc()?.attackAnimationFiles ?? []).enumerated()), id: \.element) { idx, name in
+                HStack(spacing: 4) {
+                    TextField("Attack.usdz", text: Binding(
+                        get: { npc()?.attackAnimationFiles[safe: idx] ?? "" },   // ← safe subscript
+                        set: { newName in
+                            guard var updated = npc() else { return }
+                            guard updated.attackAnimationFiles.indices.contains(idx) else { return }  // ← защита
+                            updated.attackAnimationFiles[idx] = newName
+                            state.entityManager?.addComponent(component: updated, to: entity)
+                            state.notifyComponentChanged()
+                        }
+                    ))
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.small)
+
+                    Button {
+                        guard var updated = npc() else { return }
+                        guard updated.attackAnimationFiles.indices.contains(idx) else { return }  // ← защита
+                        updated.attackAnimationFiles.remove(at: idx)
+                        state.entityManager?.addComponent(component: updated, to: entity)
+                        state.notifyComponentChanged()
+                    } label: {
+                        Image(systemName: "trash").font(.caption2)
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
+        }
+    }
 
     // MARK: - Хелпер
 
     private func npc() -> NPCIdentityComponent? {
         state.entityManager?.getComponent(for: entity) as NPCIdentityComponent?
+    }
+}
+
+
+extension Array {
+    /// Возвращает элемент, если индекс в пределах массива, иначе nil.
+    subscript(safe index: Int) -> Element? {
+        indices.contains(index) ? self[index] : nil
     }
 }

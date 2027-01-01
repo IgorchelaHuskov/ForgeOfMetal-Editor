@@ -17,7 +17,7 @@ struct InspectorPanel: View {
     // MARK: - Табы
 
     enum InspectorTab: String, CaseIterable, Identifiable {
-        case general, physics, visual, ai
+        case general, physics, visual, combat, ai
 
         var id: String { rawValue }
 
@@ -26,6 +26,7 @@ struct InspectorPanel: View {
             case .general: return "General"
             case .physics: return "Physics"
             case .visual:  return "Visual"
+            case .combat:  return "Combat"
             case .ai:      return "AI"
             }
         }
@@ -134,6 +135,11 @@ struct InspectorPanel: View {
                 case .ai:
                     PatrolPointSection(entity: entity, state: state)
                     NPCIdentitySection(entity: entity, state: state)
+                    
+                case .combat:
+                    AttackSection(entity: entity, state: state)
+                    HealthSection(entity: entity, state: state)
+                    NPCPerceptionSection(entity: entity, state: state)
                 }
 
                 Spacer(minLength: 40)
@@ -164,14 +170,19 @@ struct InspectorPanel: View {
 
     private func suggestedTab(for entity: Entity) -> InspectorTab {
         guard let manager = state.entityManager else { return .general }
-
+        
+        // Attack/Health/MeleeTrace → Combat
+        if manager.getComponent(for: entity) as AttackComponent? != nil { return .combat }
+        if manager.getComponent(for: entity) as HealthComponent? != nil { return .combat }
+        
         // NPC / Patrol Point → AI
         if manager.getComponent(for: entity) as NPCIdentityComponent? != nil { return .ai }
-        if manager.getComponent(for: entity) as PatrolPointComponent? != nil { return .ai }
-
+            if manager.getComponent(for: entity) as PatrolPointComponent? != nil { return .ai }
+            if manager.getComponent(for: entity) as NPCPerceptionComponent? != nil { return .ai }
+        
         // Свет → Visual
         if manager.getComponent(for: entity) as LightComponent? != nil { return .visual }
-
+        
         // Всё остальное → General
         return .general
     }

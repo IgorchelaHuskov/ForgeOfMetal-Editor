@@ -45,6 +45,7 @@ class EditorWorld {
         world.systems = [
             NPCMoverSystem(),
             PhysicsSystem(),
+            CameraAspectSystem(),
             FreeFlyCameraSystem(),
             ShadowCameraSystem(),
             AnimationSystem()

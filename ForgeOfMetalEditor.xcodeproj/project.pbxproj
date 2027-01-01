@@ -12,6 +12,8 @@
 		0F36A31F30C283640058B06F /* Runtime in Frameworks */ = {isa = PBXBuildFile; productRef = 0F36A31E30C283640058B06F /* Runtime */; };
 		0F36A32130C284440058B06F /* .gitignore in Resources */ = {isa = PBXBuildFile; fileRef = 0F36A32030C284440058B06F /* .gitignore */; };
 		0F36A45330C2E5B90058B06F /* Engine in Frameworks */ = {isa = PBXBuildFile; productRef = 0F36A45230C2E5B90058B06F /* Engine */; };
+		0F91FDDD30E7A2C00034BAEB /* MyFirstGameGameplay in Frameworks */ = {isa = PBXBuildFile; productRef = 0F91FDDC30E7A2C00034BAEB /* MyFirstGameGameplay */; };
+		0F91FDE030E7A3090034BAEB /* MyFirstGameGameplay in Frameworks */ = {isa = PBXBuildFile; productRef = 0F91FDDF30E7A3090034BAEB /* MyFirstGameGameplay */; };
 		0FE4F10830BD75BD00295BA6 /* Engine in Frameworks */ = {isa = PBXBuildFile; productRef = 0FE4F10730BD75BD00295BA6 /* Engine */; };
 		0FE4F10D30BD75FC00295BA6 /* Engine in Frameworks */ = {isa = PBXBuildFile; productRef = 0FE4F10C30BD75FC00295BA6 /* Engine */; };
 		0FE4F1E730BD770A00295BA6 /* Engine in Frameworks */ = {isa = PBXBuildFile; productRef = 0FE4F1E630BD770A00295BA6 /* Engine */; };
@@ -37,8 +39,10 @@
 		0FE4F0F530BD753E00295BA6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				0F91FDDD30E7A2C00034BAEB /* MyFirstGameGameplay in Frameworks */,
 				0F36A45330C2E5B90058B06F /* Engine in Frameworks */,
 				0FE4F1EA30BD774100295BA6 /* Engine in Frameworks */,
+				0F91FDE030E7A3090034BAEB /* MyFirstGameGameplay in Frameworks */,
 				0FE4F1E730BD770A00295BA6 /* Engine in Frameworks */,
 				0FE4F10830BD75BD00295BA6 /* Engine in Frameworks */,
 				0FE4F1F430BD77CE00295BA6 /* Engine in Frameworks */,
@@ -97,6 +101,8 @@
 				0F36A31C30C283640058B06F /* Engine */,
 				0F36A31E30C283640058B06F /* Runtime */,
 				0F36A45230C2E5B90058B06F /* Engine */,
+				0F91FDDC30E7A2C00034BAEB /* MyFirstGameGameplay */,
+				0F91FDDF30E7A3090034BAEB /* MyFirstGameGameplay */,
 			);
 			productName = ForgeOfMetalEditor;
 			productReference = 0FE4F0F830BD753E00295BA6 /* ForgeOfMetalEditor.app */;
@@ -128,6 +134,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				0F36A45130C2E5B90058B06F /* XCLocalSwiftPackageReference "../ForgeOfMetalEngine" */,
+				0F91FDDE30E7A3090034BAEB /* XCLocalSwiftPackageReference "../MyFirstGame" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 0FE4F0F930BD753E00295BA6 /* Products */;
@@ -393,6 +400,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../ForgeOfMetalEngine;
 		};
+		0F91FDDE30E7A3090034BAEB /* XCLocalSwiftPackageReference "../MyFirstGame" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../MyFirstGame;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -411,6 +422,14 @@
 		0F36A45230C2E5B90058B06F /* Engine */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Engine;
+		};
+		0F91FDDC30E7A2C00034BAEB /* MyFirstGameGameplay */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MyFirstGameGameplay;
+		};
+		0F91FDDF30E7A3090034BAEB /* MyFirstGameGameplay */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MyFirstGameGameplay;
 		};
 		0FE4F10730BD75BD00295BA6 /* Engine */ = {
 			isa = XCSwiftPackageProductDependency;

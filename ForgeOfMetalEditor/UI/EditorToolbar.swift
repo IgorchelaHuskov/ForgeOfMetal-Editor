@@ -34,35 +34,33 @@ struct EditorToolbar: View {
 
             Spacer()
 
-            Button(action: saveScene) {
+            Button(action: {
+                editor.editorWorld?.saveCurrentScene()
+            }) {
                 Label("Save", systemImage: "square.and.arrow.down")
             }
             .controlSize(.small)
             .disabled(editor.currentProject == nil)
             .keyboardShortcut("s", modifiers: .command)
+            
+            Button {
+                if editor.isPlaying {
+                    editor.editorWorld?.stopPlay()
+                    editor.isPlaying = false
+                } else {
+                    if editor.editorWorld?.startPlay() == true {
+                        editor.isPlaying = true
+                    }
+                }
+            } label: {
+                Label(editor.isPlaying ? "Stop" : "Play",
+                      systemImage: editor.isPlaying ? "stop.fill" : "play.fill")
+            }
+            .keyboardShortcut(.space, modifiers: [.command])   // Cmd+Space как в Unity
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(.ultraThinMaterial)
-    }
-
-    private func saveScene() {
-        guard let world = editor.editorWorld else { return }
-        let url = editor.currentSceneURL ?? FileManager.default
-            .urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("saved_scene.json")
-
-        do {
-            try SceneSaver.save(
-                scene: world.world,
-                manager: world.world.manager,
-                cameraID: world.gameCameraID,
-                to: url
-            )
-            print("✅ Saved → \(url.path)")
-        } catch {
-            print("⚠️ Save error: \(error)")
-        }
     }
 }
 

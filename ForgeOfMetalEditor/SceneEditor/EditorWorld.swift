@@ -9,6 +9,7 @@ import Observation
 import MetalKit
 import Engine
 import EngineCore
+import MyFirstGameGameplay
 
 @Observable
 class EditorWorld {
@@ -33,6 +34,9 @@ class EditorWorld {
     let device: MTLDevice
     let library: MTLLibrary
     
+    var playWorld: World?
+    var playSceneManager: SceneManager?   // тип скрыт, чтобы Editor пока не знал о SceneManager
+    
     init(device: MTLDevice, library: MTLLibrary,  project: GameProject? = nil, sceneURL: URL? = nil) {
         self.device             = device
         self.library            = library
@@ -51,6 +55,85 @@ class EditorWorld {
             AnimationSystem()
         ]
         world.rebuildLightBuffers()
+    }
+    
+    @discardableResult
+    func saveCurrentScene() -> Bool {
+        let url = currentSceneURL ?? FileManager.default
+            .urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("saved_scene.json")
+
+        do {
+            try SceneSaver.save(
+                scene: world,
+                manager: world.manager,
+                cameraID: gameCameraID,
+                to: url
+            )
+            print("✅ Saved → \(url.path)")
+            return true
+        } catch {
+            print("⚠️ Save error: \(error)")
+            return false
+        }
+    }
+    
+    func startPlay() -> Bool {
+        guard let sceneURL = currentSceneURL,
+              let project = project else {
+            print("⚠️ startPlay: нет сцены или проекта")
+            return false
+        }
+        guard playWorld == nil else { return true }
+
+        // 1. Сохранить правки, чтобы Play увидел их (тот же метод, что и кнопка Save)
+        guard saveCurrentScene() else {
+            print("⚠️ startPlay: не удалось сохранить сцену — Play отменён")
+            return false
+        }
+
+        // 2. Изолированный мир — editorWorld.world не трогаем
+        let pw = World(device: device, library: library)
+        pw.textureController.baseAssetsURL = project.resourcesURL
+
+        // 3. Bootstrap игры
+        let sm = SceneManager(
+            into: pw,
+            device: device,
+            library: library,
+            sceneURL: sceneURL,
+            resourcesURL: project.resourcesURL
+        )
+        pw.rebuildLightBuffers()
+
+        self.playWorld = pw
+        self.playSceneManager = sm
+        self.selectedEntities = []
+
+        InputController.shared.setMouseCaptured(true)
+        print("▶️ Play started on \(sceneURL.lastPathComponent)")
+        return true
+    }
+
+    func stopPlay() {
+        guard playWorld != nil else { return }
+
+        playWorld = nil
+        playSceneManager = nil
+
+        InputController.shared.setMouseCaptured(false)
+        InputController.shared.touchLocation = nil
+        InputController.shared.touchDelta = nil
+        InputController.shared.leftMouseDown = false
+        InputController.shared.mouseScroll = .zero
+
+        // Редакторская камера снова активна
+        if let cam = editorCameraID {
+            world.activeCameraID = cam
+        }
+        world.rebuildLightBuffers()
+
+        print("⏹ Play stopped")
     }
     
     func loadScene(from url: URL) {

@@ -18,6 +18,7 @@ final class EditorState {
     //поля для работы с проектом игры
     var currentProject: GameProject?
     var currentSceneURL: URL?
+    var isPlaying: Bool = false
     
     // Счётчик для принудительного обновления UI при изменении ECS-компонентов
     private(set) var componentRevision: Int = 0

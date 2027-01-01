@@ -16,6 +16,8 @@ final class EditorController: NSObject, MTKViewDelegate {
     
     var lastTime: Double = CFAbsoluteTimeGetCurrent()
     
+    private var escapeMonitor: Any?
+    
     init(metalView: MTKView, state: EditorState) {
         self.state = state
         
@@ -38,59 +40,89 @@ final class EditorController: NSObject, MTKViewDelegate {
         if let colliderOverlay = try? ColliderOverlay(device: Renderer.device, library: Renderer.library) {
             renderer.tiledRenderPass.overlays.append(colliderOverlay)
         }
+        
+        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self else { return event }
+            // 53 = kVK_Escape
+            if event.keyCode == 53, self.state.isPlaying {
+                Task { @MainActor in
+                    self.exitPlayMode()
+                }
+                return nil  // съедаем событие, чтобы не было системного «бипа»
+            }
+            return event
+        }
+    }
+    
+    deinit {
+        if let m = escapeMonitor {
+            NSEvent.removeMonitor(m)
+        }
+    }
+    
+    private func exitPlayMode() {
+        editorWorld.stopPlay()
+        state.isPlaying = false
     }
     
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
         guard size.width > 0, size.height > 0 else { return }
         renderer.mtkView(view, drawableSizeWillChange: size)
-        editorWorld.world.update(size: size)
     }
     
     func draw(in view: MTKView) {
         let currentTime = CFAbsoluteTimeGetCurrent()
         let deltaTime = Float(currentTime - lastTime)
         lastTime = currentTime
-        
+        let size = view.drawableSize
+
+        // ─── PLAY MODE ───
+        if state.isPlaying, let playWorld = editorWorld.playWorld {
+            playWorld.update(size: size)
+            playWorld.update(deltaTime: deltaTime)
+            renderer.draw(in: view,
+                          manager: playWorld.manager,
+                          scene: playWorld,
+                          selectedEntityID: 0)   // 0 = без подсветки
+            return
+        }
+
+        // ─── EDIT MODE ─── (существующий код без изменений)
         let world = editorWorld.world
-        
+
         if let selected = editorWorld.selectedEntity {
             editorWorld.syncLightWithTransform(entity: selected)
         }
-        
-        // 1. Обновляем камеры/системы
+        world.update(size: size)
         world.update(deltaTime: deltaTime)
-        
-        // 2. Обрабатываем действия редактора через EditorWorld (а не через World!)
+
         if let pickPoint = EditorInput.shared.consumePickRequest() {
             if let hit = renderer.tiledRenderPass.readEntityID(at: pickPoint) {
-                // Cmd+клик = мультивыделение
                 let additive = NSEvent.modifierFlags.contains(.command)
                 state.editorWorld?.select(hit, additive: additive)
             } else {
                 state.editorWorld?.selectedEntities = []
             }
         }
-        
         if EditorInput.shared.consumeDuplicateRequest() {
             editorWorld.duplicateSelectedEntity()
             state.notifyComponentChanged()
         }
-        
         if EditorInput.shared.consumeDeleteRequest() {
             editorWorld.deleteSelectedEntity()
             state.notifyComponentChanged()
         }
-        
         if EditorInput.shared.consumeGroupRequest() {
             state.editorWorld?.groupSelectedEntities()
         }
-
         if EditorInput.shared.consumeUngroupRequest() {
             state.editorWorld?.ungroupSelectedEntity()
         }
-        
-        // 3. Рисуем чистый World, передавая ID выделенного объекта для подсветки
+
         let selectedID = editorWorld.selectedEntity.map { $0 + 1 } ?? 0
-        renderer.draw(in: view, manager: world.manager, scene: world, selectedEntityID: selectedID)
+        renderer.draw(in: view,
+                      manager: world.manager,
+                      scene: world,
+                      selectedEntityID: selectedID)
     }
 }
